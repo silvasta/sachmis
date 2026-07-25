@@ -1,9 +1,38 @@
 from abc import ABCMeta, abstractmethod
-from enum import Enum, EnumMeta
+from enum import Enum, EnumMeta, StrEnum, auto
 
 from sstcore.utils.color import ColorBox
 
 c = ColorBox()
+
+
+class Provider(StrEnum):  # MOVE: but where?
+    XAI = auto()
+    GOOGLE = auto()
+
+    def unique_letter(self) -> str:
+        match self:
+            case self.XAI:
+                return "x"
+            case self.GOOGLE:
+                return "g"
+
+    def __repr__(self) -> str:
+        """Display just the name as this Enum will not need any debug log"""
+        match self:
+            case self.XAI:
+                return "xAI"
+            case self.GOOGLE:
+                return "Google"
+
+    def __rich__(self) -> str:
+        """Colorize the words for a perfect Panel Title"""
+        start = f"{c.cyan('Remote')}{type(self).__name__}"
+        match self:
+            case self.XAI:
+                return f"{start} {c.yellow(repr(self))}"
+            case self.GOOGLE:
+                return f"{start} {c.green(repr(self))}"
 
 
 class AbstractEnum(ABCMeta, EnumMeta):
