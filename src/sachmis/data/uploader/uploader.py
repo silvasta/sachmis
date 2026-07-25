@@ -2,6 +2,7 @@ from itertools import product
 
 from loguru import logger
 from sstcore import System
+from sstcore.contract.event import DataEvent
 from sstcore.system import Emitter
 
 from ...config.models.family import Provider
@@ -67,19 +68,14 @@ class Uploader:
                 uploaded.append(file)
             except FileNotFoundError:
                 em.log(
-                    __import__(
-                        "sachmis.utils.events", fromlist=["DataEvent"]
-                    ).DataEvent.UPLOAD_FAILED,
+                    DataEvent.UPLOAD_FAILED,
                     "Uploader",
                     f"missing {file.name}",
                     level="ERROR",
                 )
-                # AI_QUESTION: for what is this __import__??
             except RuntimeError as err:
                 em.log(
-                    __import__(
-                        "sachmis.utils.events", fromlist=["DataEvent"]
-                    ).DataEvent.UPLOAD_FAILED,
+                    DataEvent.UPLOAD_FAILED,
                     "Uploader",
                     f"upload failed {file.name}: {err}",
                     level="ERROR",

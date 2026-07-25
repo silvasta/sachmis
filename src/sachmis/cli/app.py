@@ -1,7 +1,9 @@
 from sstcore.cli import SafeTyper, tools
 from sstcore.system.core import sst_system_loader
+from sstcore.system.setup import sst_bus_loader
 
 from ..config import config_loader
+from ..system.registry import register_sachmis_handlers
 from . import command, subapp
 from .fire import fire
 from .handlers import attach_exception_handlers
@@ -10,7 +12,13 @@ from .thunder import thunder
 app = SafeTyper(
     name="sachmis",
     help="CLI for direct communication with LLMs",
-    system_loader=sst_system_loader(config_loader()),
+    system_loader=sst_system_loader(
+        config_loader=config_loader(),
+        bus_loader=sst_bus_loader(
+            bus_registration=register_sachmis_handlers,
+            use_default_registration=True,
+        ),
+    ),
 )
 
 # core
