@@ -1,85 +1,181 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any
 
-from loguru import logger
 from sstcore import System
+from sstcore.contract.cli import PanelDTO
+from sstcore.contract.event import DataEvent, EventName
+from sstcore.contract.external import RenderableType
+from sstcore.contract.log import LogDTO
 from sstcore.system import EmitFunctor
-from sstcore.utils import Printer
 from sstcore.utils.color import ColorBox
 
-from sachmis.utils.events import DataEvent
-
 from ...config import SachmisConfig
-from ...utils.views import RichAmpel, SimpleNameMixin, Status, UploadViews
-from ..files.upload import RemoteState, UploadFile, UploadState
-
-TUploadState = TypeVar("TUploadState", bound=UploadState)
+from ...config.models.family import Provider
+from ...utils.views import (
+    SimpleNameMixin,
+    StatusView,
+    StatusViewMixin,
+    UploadViews,
+)
+from ..files.upload import RemoteState, UploadFile
 
 c: ColorBox = ColorBox()
 
 
-class _View(UploadViews, SimpleNameMixin, RichAmpel):
-    pass
+@dataclass
+class CompareResult:
+    target: Provider
+    matched: list[UploadFile] = field(default_factory=list)
+    local_only: list[UploadFile] = field(default_factory=list)
+    remote_only: list[RemoteState] = field(default_factory=list)
+
+    @property
+    def n_total(self) -> int:
+        return len(self.matched) + len(self.local_only) + len(self.remote_only)
+
+    def counts(self) -> dict[str, int]:
+        return {
+            "matched": len(self.matched),
+            "local_only": len(self.local_only),
+            "remote_only": len(self.remote_only),
+            "total": self.n_total,
+        }
+
+    def summary_lines(self) -> list[RenderableType]:
+        lines: list[RenderableType] = [
+            f"matched     {len(self.matched)}/{self.n_total}",
+            f"local only  {len(self.local_only)}/{self.n_total}",
+            f"remote only {len(self.remote_only)}/{self.n_total}",
+        ]
+        if self.local_only:  # LATER: colors back
+            lines.append("— local —")
+            lines.extend(self.local_only)
+        if self.matched:
+            lines.append("— matched —")
+            lines.extend(self.matched)
+        if self.remote_only:
+            lines.append("— remote —")
+            lines.extend(self.remote_only)
+        return lines
+
+    def __cli__(self):
+        return PanelDTO.from_call(
+            text=self.summary_lines(),
+            title=f"{self}",
+            frame="cyan",
+        )
+
+    def __str__(self):
+        return f"{type(self).__name__}[{self.target!r}]"
+
+    def __log__(self) -> LogDTO:
+        return LogDTO(
+            message=f"{self}",
+            level="INFO",
+            extra=self.counts(),
+        )
+
+    def __rich__(self) -> str:  # TEST:
+        c: dict[str, Any] = self.counts()
+        return f"{self} ✓{c['matched']} ∆{c['local_only']} ☁{c['remote_only']}"
+
+
+class _View(UploadViews, SimpleNameMixin, StatusViewMixin): ...  # TEST:
 
 
 class FileUploader(_View, ABC):
     """Public functions for upload and template for remotes"""
 
-    @property
-    @abstractmethod
-    def target(self) -> str:
-        """Name of Remote Provider"""  # LATER: use Provider Enum
+    def __init__(self, system: System, local_dir: Path | None = None) -> None:
+        self._system: System = system
+        self.local_dir: Path = local_dir or self._config.paths.file_dir
+        self.online_files: list[Any] = []  # unvalidated (unknown) files
 
-    @property
-    def printer(self) -> Printer:
-        return self._system.printer
+        self.status: StatusView = StatusView.NEUTRAL
+        self.sender: str = type(self).__name__
+
+        self._emit: EmitFunctor = system.emitter.make(
+            DataEvent.UPLOAD_COMPLETED, self.sender
+        )
+        self._emit_fail: EmitFunctor = system.emitter.make(
+            DataEvent.UPLOAD_FAILED, self.sender
+        )
+        self._load_client()
+        self._log(f"{self}: Client Ready!", level="DEBUG")
+
+    def _log(
+        self,
+        message: str,
+        event: EventName = DataEvent.REMOTE_SYNC,
+        level: str = "DEBUG",
+        **extra,
+    ) -> None:
+        self._system.emitter.log(
+            event, self.sender, message, level=level, **extra
+        )
+
+    def _warn(
+        self,
+        message: str,
+        target: Any,
+        event: EventName = DataEvent.REMOTE_DANGLING,
+    ):
+        """Broadcast an Event that should be immediately visible"""
+        self._log(message, event, level="WARNING", target=target)
+        self._view(event, target=target)
+
+    def _view(self, event: EventName, target: Any) -> None:
+        return self._system.emitter.view(event, self.sender, target)
 
     @property
     def _config(self) -> SachmisConfig:
         return self._system.config
 
-    def __init__(self, system: System, local_dir: Path | None = None):
-        self._system: System = system
-        self._emit: EmitFunctor = self._system.emitter.make(
-            event_name=DataEvent.UPLOADER, sender=f"{self}"
-        )
-        self.online_files: list[UploadFile] = []
-        self.local_dir: Path = local_dir or self._config.paths.file_dir
-        self._load_client()
-        logger.debug(f"Client Loaded: {self} ready!")
+    @property
+    @abstractmethod
+    def provider(self) -> Provider: ...
 
     @abstractmethod
-    def _load_client(self) -> bool:
+    def _load_client(self) -> None:
         """Connect to Remote with API key"""
-
-    def get_online_files(self, refresh_registry=False) -> list[Any]:
-        """Ensure online_files are fetched from remote registry"""
-        if refresh_registry or self.online_files is None:
-            self.online_files: list[Any] = self._fetch_all_files()
-            self.status: Status = Status.FETCHED
-        return self.online_files
 
     @abstractmethod
     def _fetch_all_files(self) -> list[Any]:
         """Load all available files from remote registry"""
 
-    def get_remote_states(self, refresh_registry=False) -> list[RemoteState]:
-        """Transform all fetched Online Files to project RemoteStates"""
-        return [  # LATER: maybe cache somehow, but refreshable
-            self._to_remote_state(online_file)
-            # WARN: maybe errors?
-            for online_file in self.get_online_files(refresh_registry)
-        ]
-
     @abstractmethod
-    # IDEA: make this classmethod on RemoteStates?
-    # - again same issue with class attach to Uploader...
     def _to_remote_state(self, online_file: Any) -> RemoteState:
         """Transform raw Online File to Sachmis Remote State with identifier"""
 
-    def sync_local_file(self, file: UploadFile, ensure_after_upload=False):
+    @abstractmethod
+    def _upload(self, file: UploadFile) -> RemoteState:
+        """Copy Local File to Remote Registry and collect State"""
+
+    @abstractmethod
+    def _remove(self, online_file: Any) -> bool:
+        """Remove remote file and confirm success"""
+
+    def get_online_files(self, *, refresh=False) -> list[Any]:
+        """Ensure online_files are fetched from remote registry"""
+        if refresh or self.online_files is None:
+            self.online_files: list[Any] = list(self._fetch_all_files())
+            self.status: StatusView = StatusView.PENDING
+            self._view(
+                event=DataEvent.REMOTE_FETCHED,
+                target=_FetchedView(self.provider, len(self.online_files)),
+            )
+        return self.online_files
+
+    def get_remote_states(self, *, refresh=False) -> list[RemoteState]:
+        """Transform all fetched Online Files to project RemoteStates"""
+        return [
+            self._to_remote_state(online_file)
+            for online_file in self.get_online_files(refresh=refresh)
+        ]
+
+    def sync_local_file(self, file: UploadFile, *, ensure=False):
         """Check and ensure that file is uploaded"""
 
         local_ok: bool = file.confirm_local_status(self.local_dir)
@@ -87,194 +183,199 @@ class FileUploader(_View, ABC):
 
         match (local_ok, remote_ok):
             case (True, True):
-                logger.debug(f"File is online: {file.name}")
-                # TODO: emit, use File? with Status?
+                self._log(f"online: {file.name}")
             case (True, False):
-                logger.debug(f"File ready for upload: {file.name}")
+                self._log(f"uploading: {file.name}")
                 self.upload_file(file)
             case (False, True):
-                logger.warning("File Online but Missing Local!")
+                self._warn(  # MOVE: maybe to handler, with filter on EventName
+                    message="Orphaned File in Remote Registry!"
+                    "Check Pending Model Context before Cleanup!",
+                    target=file,
+                )
             case (False, False):
-                logger.error(
-                    f"File Missing Online and Local: {self.local_dir}"
-                )  # LATER: better Error
-                raise FileNotFoundError(f"{file.local_path=}")
+                path: Path = self.local_dir / file.local_path
+                msg = f"File Missing Online and Local: {path}"
+                raise FileNotFoundError(msg, path)  # LATER: better Error
 
-        if ensure_after_upload:
-            if self.confirm_remote_status(file):
-                logger.debug(f"Confirmed after upload: {file.name}")
-            else:
-                raise RuntimeError(f"Check failed after upload: {file.name}")
+        if ensure and self.confirm_remote_status(file):
+            self._emit(message=f"{file.name} confirmed", file=file)
+        else:
+            raise RuntimeError(f"Failed to ensure: {file.name}", file)
 
     def confirm_remote_status(self, file: UploadFile) -> bool:
         """Check if RemoteState exists, is valid and in Online Registry"""
-        if not (remote_state := file.find_remote(self.target)):
+        if (remote_state := file.find_remote(self.provider)) is None:
             return False
         remote_matches: list[RemoteState] = [
             online_state
             for online_state in self.get_remote_states()
             if online_state.remote_id == remote_state.remote_id
         ]
-        if remote_state.is_valid() and len(remote_matches) == 1:
+        if remote_state.ok and len(remote_matches) == 1:
             return True
         if len(remote_matches) > 1:
             raise RuntimeError("Duplicated Remote Files!", remote_matches)
-        logger.debug(f"Removing invalid RemoteState: {remote_state}")
-        file.remove_remote(self.target)
+        self._log(f"drop invalid state: {remote_state}", state=remote_state)
+        file.remove_remote(self.provider)
         return False
 
-    @abstractmethod
     def upload_file(self, file: UploadFile) -> UploadFile:
         """Upload 1 file and attach RemoteState to UploadFile"""
-        state: RemoteState = self._upload(file)
-        file.attach_remote(state)
-        self._emit(**{"uploaded": file})
-        return file
+        try:
+            state: RemoteState = self._upload(file)
+            file.attach_remote(state)
+            log_dto = LogDTO(
+                message=f"uploaded {file.name} → {self.provider}",
+                level="SUCCESS",
+                extra={"state": state, "file": file},
+            )
+            self._emit(log=log_dto, target=file)
+            return file
+
+        except Exception as err:
+            log_dto = LogDTO(
+                message=f"upload failed {file.name}: {err}",
+                level="ERROR",
+                extra={"file": file},
+            )
+            self._emit_fail(log=log_dto)
+            raise
+
+    def show_all_files(self, *, refresh: bool = True) -> list[RemoteState]:
+        states: list[RemoteState] = self.get_remote_states(refresh=refresh)
+        self._view(
+            event=DataEvent.REMOTE_FETCHED,
+            target=_RemoteListView(self.provider, states),
+        )
+        return states
 
     @abstractmethod
-    def _upload(self, file: UploadFile) -> RemoteState:
-        """Copy Local File to Remote Registry and collect State"""
-
-    def show_all_files(self, refresh=False):
-        """Show all available files on remote"""
-
-        self.printer.title(f"{self}: Fetching files...")
-
-        online_states: list[RemoteState] = self.get_remote_states(refresh)
-        header = f"{c.cyan(self)}Files: {len(online_states)}"
-        title: str = self.__rich__()
-        self.printer.title(header, title)
-        self.printer(online_states)
-
-    @abstractmethod
-    def _remove(self, online_file: Any) -> bool:
-        """Remove remote file and confirm success"""
-
-    def delete_all_uploaded_files(self):
-        """Clear remote, may break stored messages for further usage!"""
-
-        online_files: list[Any] = self._fetch_all_files()
-        logger.info("Start deleting files")
-        n_deleted = 0
-
-        for online_file in online_files:
-            n_deleted += 1 if self._remove(online_file) else 0
-
-        if (n_files := len(online_files)) == n_deleted:
-            self.printer.success(f"Deleted all {n_deleted} of {n_files} files")
-        else:
-            self.printer.danger(f"{n_deleted=} but {n_files=}")
+    def _raw_remote_id(self, online_file: Any) -> str:
+        """Stable id from SDK object (for delete-not-in-list)."""
 
     def compare_with_online_files(
         self, local_files: list[UploadFile]
     ) -> CompareResult:
+        """
+        Split files into: matched | local-only | remote-only
 
-        # AI_TASK: repair this, clean up, structure:
-        # - most of the work done be CompareResult, RemoteState and UploadFile
-        # __dunder__ for log, and print
-        local_identifier: set[str] = self._get_local_identifier(local_files)
-        remote_identifier: set[str] = self._get_remote_identifier()
+        Identity key = RemoteState.remote_id when present.
+        Locals without a state for this target count as local-only.
+        """
 
-        logger.debug(f"{local_identifier=}")
-        logger.debug(f"{remote_identifier=}")
+        remote_states: list[RemoteState] = self.get_remote_states(refresh=True)
+        remote_states_by_id: dict[str, RemoteState] = {
+            state.remote_id: state for state in remote_states
+        }
+        matched: list[UploadFile] = []
+        local_only: list[UploadFile] = []
+        seen_ids: set[str] = set()
 
-        intersection_identifier: set[str] = (
-            local_identifier & remote_identifier
-        )
-        only_local_identifier: set[str] = local_identifier - remote_identifier
-        only_local_no_identifier: list[UploadFile] = [
-            file for file in local_files if not file.has_remote(self.target)
+        for file in local_files:
+            state: RemoteState | None = file.find_remote(target=self.provider)
+            if state is None:
+                local_only.append(file)
+                continue
+            seen_ids.add(state.remote_id)
+
+            if state.remote_id in remote_states_by_id and state.ok:
+                matched.append(file)
+            else:
+                local_only.append(file)
+
+        remote_only: list[RemoteState] = [
+            state
+            for remote_id, state in remote_states_by_id.items()
+            if remote_id not in seen_ids
         ]
-        only_remote_identifier: set[str] = remote_identifier - local_identifier
-
-        logger.debug(f"{intersection_identifier=}")
-        logger.debug(f"{only_local_identifier=}")
-        logger.debug(f"{only_local_no_identifier=}")
-        logger.debug(f"{only_remote_identifier=}")
-
-        _all = [
-            intersection_identifier,
-            only_local_identifier,
-            only_local_no_identifier,
-            only_remote_identifier,
-        ]
-        # IDEA: function of CompareResult
-        n_files: int = sum(map(len, _all))
-
-        intersection: list[UploadFile] = self._get_local_file_from_identifier(
-            local_files, identifier=intersection_identifier
-        )
-        only_local: list[UploadFile] = (
-            self._get_local_file_from_identifier(
-                local_files, identifier=only_local_identifier
-            )
-            + only_local_no_identifier
-        )
-        only_remote: list[str] = self._get_remote_file_from_identifier(
-            identifier=only_remote_identifier
-        )
 
         result = CompareResult(
-            intersection_identifier=intersection_identifier,
-            only_local_identifier=only_local_identifier,
-            only_remote_identifier=only_remote_identifier,
-            intersection=intersection,
-            only_local=only_local,
-            only_remote=only_remote,
+            target=self.provider,
+            matched=matched,
+            local_only=local_only,
+            remote_only=remote_only,
         )
-
-        printer.special(f"Statistics for {self.__class__.__name__}")
-
-        # IDEA: function of CompareResult
-        frac = f"{len(only_local)}/{n_files}"
-        printer.lines(
-            lines=[file.description for file in only_local],
-            header=f"Files only in Local registry {frac}",
-            title=f"Local - {self.print_name}",
-            style="blue",
-        )
-
-        frac = f"{len(intersection)}/{n_files}"
-        printer.lines(
-            lines=[file.description for file in intersection],
-            header=f"Intersection of Local and Remote Files {frac}",
-            title=f"Intersection - {self.print_name}",
-            style="green",
-        )
-
-        frac = f"{len(only_remote)}/{n_files}"
-        printer.lines(
-            lines=only_remote,
-            header=f"Files only in Remote registry {frac}",
-            title=f"Global - {self.print_name}",
-            style="orange3",
-        )
+        self._view(event=DataEvent.REMOTE_COMPARED, target=result)
         return result
 
-    def _delete_not_in_list(self, local_files: list):
-        # IMPORTANT: this one was one of the most useful ones,
-        # - deleting duplicated uploads while dont breaking contexts with delete too much
-        # AI_TASK: ensure this works stable again
-        online_files: Any = self.client.files.list()
-        local_ids = set(
-            file.x_id for file in local_files if file.x_id is not None
+    def delete_all_uploaded_files(self) -> int:
+        online_files: list[Any] = self.get_online_files(refresh=True)
+        n_online: int = len(online_files)
+        n_deleted: int = sum(
+            1 for file in online_files if self._remove(online_file=file)
         )
-        for online_file in online_files.data:
-            if online_file.id in local_ids:
-                logger.success(f"file confirmed: {online_file.filename}")
-            else:
-                # self.delete_one_file(online_file)
-                pass
+        _view = _DeletedView(self.provider, n_deleted, n_online)
+        self._log(message=_view.message, level=_view.level)
+        self._view(event=DataEvent.REMOTE_DELETED, target=_view)
+        return n_deleted
+
+    def delete_from_list(self, *_args, **_kwargs) -> int:
+        """
+        Precisely Select and Delete with list of RemoteStates or LocalFiles
+
+        - Avoid killing dangling orphan files to early
+          (Model Context Tree with 20 Sprouts dies with the file from node 1)
+
+        - Check first in local CampOperator until global FileManager is ready
+
+        """
+        raise NotImplementedError("Wait until progress in local fs management")
 
 
 @dataclass
-class CompareResult:
-    """Data container for files split by local or remote status"""
+class _FetchedView:
+    target: str
+    count: int
 
-    intersection_identifier: set[str]
-    only_local_identifier: set[str]
-    only_remote_identifier: set[str]
+    def __log__(self) -> LogDTO:
+        return LogDTO(
+            message=f"{self.target}: fetched {self.count}", level="INFO"
+        )
 
-    intersection: list[UploadFile]
-    only_local: list[UploadFile]
-    only_remote: list[str]
+    def __cli__(self):
+
+        return PanelDTO.from_call(
+            text=f"{self.count} remote files",
+            title=self.target,
+            frame="orange3",
+        )
+
+
+@dataclass
+class _DeletedView:
+    provider: str
+    deleted: int
+    total: int
+
+    @property
+    def level(self) -> str:
+        return "SUCCESS" if self.deleted == self.total else "WARNING"
+
+    @property
+    def message(self) -> str:
+        return f"{self.provider}: deleted {self.deleted}/{self.total}"
+
+    def __log__(self) -> LogDTO:
+        return LogDTO(message=self.message, level=self.level)
+
+
+@dataclass
+class _RemoteListView:
+    provider: Provider
+    states: list[RemoteState]
+
+    def __log__(self) -> LogDTO:
+        return LogDTO(
+            message=f"{self.provider}: {len(self.states)} files",
+            level="INFO",
+            extra={"ids": [s.remote_id for s in self.states]},
+        )
+
+    def __cli__(self):
+
+        return PanelDTO.from_call(
+            text=[str(s) for s in self.states] or ["⟨empty⟩"],
+            title=self.provider.__rich__(),
+            frame="cyan",
+        )

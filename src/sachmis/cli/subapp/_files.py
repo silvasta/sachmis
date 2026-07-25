@@ -1,6 +1,9 @@
+from itertools import product
+
 from loguru import logger
 from sstcore import SafeTyper, System, printer
 from sstcore.cli import sargs
+from sstcore.contract.event import DataEvent
 from typer import Context
 
 from ...config import SachmisConfig
@@ -19,6 +22,36 @@ app = SafeTyper(
     name="files",
     help="Manage local files for prompt attach",
 )
+
+
+# AI_TASK: someting like this but maybe inside SafeTyper?
+def _example_load_files(
+    self, files: list[UploadFile], *, ensure: bool = True
+) -> list[UploadFile]:
+    uploaded: list[UploadFile] = []
+    log = self.system.emitter.log
+    for file, uploader in product(files, self.clients):
+        try:
+            uploader.sync_local_file(file, ensure=ensure)
+            uploaded.append(file)
+        except FileNotFoundError:
+            log(
+                DataEvent.UPLOAD_FAILED,
+                "Uploader",
+                f"missing {file.name}",
+                level="ERROR",
+            )
+        except RuntimeError as err:
+            log(
+                DataEvent.UPLOAD_FAILED,
+                "Uploader",
+                f"upload failed {file.name}: {err}",
+                level="ERROR",
+            )
+    if len(uploaded) != len(files) * max(len(self.clients), 1):
+        # product fan-out: len check is subtle; prefer per-file success set if needed
+        pass
+    return uploaded
 
 
 @app.command()
@@ -97,7 +130,7 @@ def push(
         printer(registry_files)
 
         uploaded_files: list[UploadFile] = uploader.load_files(
-            registry_files, ensure_after_upload=ensure
+            registry_files, ensure=ensure
         )
         printer(uploaded_files)
 
@@ -134,17 +167,14 @@ def clear(
 ):
     """Delete all files in remote registry"""
 
-    # MOVE: into Uploader
-    _sst: System = ctx.obj["config"]
+    system: System = ctx.obj["config"]
 
-    uploader = Uploader(xai, google)  # No _zero_is_all!
+    uploader = Uploader(system, xai=xai, google=google)  # No _zero_is_all!
     if not uploader.clients:
         printer.yellow("nothing to do...")
         return
 
-    uploader_text: str = " and ".join(u.print_name for u in uploader.clients)
-
-    text = f"All remote files on {uploader_text} will be deleted"
+    text = f"All remote files on {uploader} will be deleted"
     printer.danger(text)
 
     if input("Are you sure? (type 'yes' to confirm): ") == "yes":

@@ -4,57 +4,55 @@ from rich.console import RenderableType
 from sstcore.contract.cli import PanelDTO
 from sstcore.contract.external import RichProtocol
 from sstcore.contract.log import LogDTO
-from sstcore.exceptions import NotImplementedDispatchError
 from sstcore.utils import ColorBox
 
 c = ColorBox()
 
 
-class Status(Enum):  # TODO: rename if actally used
-    # AI: unsure if for Files, States, Uploader or all
-    CONFIRMED = auto()
-    FETCHED = auto()
-    CONFLICT = auto()
-    INIT = auto()
+class StatusView(Enum):
+    # LATER: define if for Files, States, Uploader or something elsse
+    GOOD = auto()
+    PENDING = auto()
+    BAD = auto()
+    NEUTRAL = auto()
 
     @property
     def color(self) -> str:  # LATER: return color from palette
         match self:
-            case self.CONFIRMED:
+            case self.GOOD:
                 return "green"
-            case self.FETCHED:
+            case self.PENDING:
                 return "orange3"
-            case self.CONFLICT:
+            case self.BAD:
                 return "red"
-            case self.INIT:
+            case self.NEUTRAL:
                 return "cyan"
 
     @classmethod
-    def from_bool(cls, x: bool, y: bool) -> Status:
-        # AI: somehow not comletele thought through...
+    def from_bool(cls, x: bool, y: bool) -> StatusView:
+        # LATER: find some senseful logic
         match (x, y):
             case (True, True):
-                return cls.CONFIRMED
-            case (True, False):
-                return cls.FETCHED
+                return cls.GOOD
+            case (True, False) | (False, True):
+                return cls.PENDING
             case (False, False):
-                return cls.CONFLICT
-            case (False, True):
-                return cls.INIT
-            case _:
-                raise NotImplementedDispatchError((x, y), Status, "why?")
+                return cls.BAD
+            case (_, _):
+                return cls.NEUTRAL
 
 
-class SimpleNameMixin:  # TODO: synchronize with rich, use StyledName
+class SimpleNameMixin:
     def __str__(self) -> str:
         return type(self).__name__
 
 
-class RichAmpel:
-    status: Status = Status.INIT
+class StatusViewMixin:
+    status: StatusView = StatusView.NEUTRAL
 
+    # TODO: self.status.color = color of CliDTO
     def __rich__(self) -> str:
-        return c(self, self.status.color)
+        return c(str(self), self.status.color)
 
 
 class UploadViews:
@@ -78,3 +76,21 @@ class UploadViews:
 
     def __repr__(self) -> str:
         return f"{self}[{self.remote_files}]"
+
+
+class CompareResultView:
+    """Mixin/helper for CompareResult — one place for CLI + log."""
+
+    def __log__(self) -> LogDTO:
+        return LogDTO(
+            message=f"compare {self.n_total} files",
+            level="INFO",
+            extra=self.counts(),
+        )
+
+    def __cli__(self) -> PanelDTO:
+        return PanelDTO.from_call(
+            text=self.summary_lines(),
+            title=f"Compare · {getattr(self, 'target', '?')}",
+            frame="cyan",
+        )
