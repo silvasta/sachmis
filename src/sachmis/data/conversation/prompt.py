@@ -16,14 +16,16 @@ from loguru import logger
 from pydantic import Field
 from sstcore.data import SstFile
 
-from ...config import config
 from ...exceptions import PromptError
 from ..files import Role, UploadFile
 from .base import Conversation
 
+# FIX: config
+
 
 class Prompt(Conversation):
-    role: Role | None = None  # LATER: replace by layout
+    # TASK: visualize input files
+    role: Role | None = None
     files: list[UploadFile] = Field(default_factory=list)
     images: list[SstFile] = Field(default_factory=list)
 

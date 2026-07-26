@@ -11,14 +11,16 @@ __all__: list[str] = [
 
 from pydantic import Field
 
-from ...config import config
 from .base import Conversation
+
+# FIX: config
 
 
 class Response(Conversation):
     model: str
     remote_id: str
     previous_response_id: str | None
+    # TASK: visualize usage
     usage: dict = Field(default_factory=dict)
 
     content: str  # LATER: other data types
