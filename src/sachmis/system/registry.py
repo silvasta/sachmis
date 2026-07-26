@@ -1,8 +1,11 @@
+from sstcore.contract.event import Event
 from sstcore.system import EventBus, EventHandler
 
 from .event import DataEvent
 
-# AI: first sketch, location `sachmis.systems.register` fine?
+
+def on_upload_metrics(event: Event): ...
+def on_orphan(event: Event): ...
 
 
 def register_sachmis_handlers(bus: EventBus) -> None:
@@ -13,4 +16,3 @@ def register_sachmis_handlers(bus: EventBus) -> None:
         DataEvent.REMOTE_ORPHAN,
         EventHandler("orphan-highlight", on_orphan, fail_loud=False),
     )
-    # API failures → richer panel already via __cli__ on exception path; event is optional
