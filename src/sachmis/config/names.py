@@ -39,7 +39,6 @@ class Names(SstNames):
 
     def id_keyword(self, name: str | Path, strict=True) -> str:
         """Get id plus category from Prompt, Response or Tree"""
-        # REMOVE: or combine with below
         if tree_schema := self.tree_schema_safe(name):
             return tree_schema.id_keyword
         if sprout_schema := self.prompt_schema_safe(name):

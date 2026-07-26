@@ -67,9 +67,7 @@ class Paths(SstPaths[Names, Defaults]):
     @property
     def iret_camp_dir(self) -> Path:
         root: Path | None = recursive_root(
-            # NEXT: control everywhere adapteda!
-            path=Path.cwd(),
-            indicator=self._names.camp_dir,
+            path=Path.cwd(), indicator=self._names.camp_dir
         )
         if root is None:
             raise NotInCampError
@@ -101,7 +99,7 @@ class Paths(SstPaths[Names, Defaults]):
     @property
     def find_oasis(self):
         parent: Path | None = recursive_parent(
-            path=Path.cwd(), parent_dir_name=self._names.camp_dir
+            path=Path.cwd(), parent_dir_name=self._names.hidden_dir
         )
         if parent is None:
             raise NotInCampError

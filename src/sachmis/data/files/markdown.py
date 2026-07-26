@@ -19,7 +19,6 @@ from sstcore.utils import FolderScanner, PathTreeNode, ProjectFilter
 from sstcore.utils.parse import ParsedName
 from sstcore.utils.tree import build_path_tree
 
-from ...config import config
 from ...config.models import uniques as model_uniques
 from ...config.names import TreeNameSchema
 from ...exceptions import SachmisLaunchError
@@ -31,6 +30,9 @@ ALLOWED_EXTS: set[str] = {".md"}
 
 def plot():  # TASK: customize tree plot
     _tree: PathTreeNode = build_path_tree(paths=[], root_name="name")
+
+
+# AI: the global config() fetches here are outdated, they are no longer in usage, they are just here because it made no sense so far to clean them up without a replacement or when the file anyway completely changes.
 
 
 class MarkdownRegistry(FileRegistry[SstFile]):
