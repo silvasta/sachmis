@@ -10,12 +10,14 @@ c = ColorBox()
 
 
 class StatusView(Enum):
-    # LATER: define if for Files, States, Uploader or something elsse
+    """Create Dynamic Views adaptive to the progress"""
+
     GOOD = auto()
     PENDING = auto()
     BAD = auto()
     NEUTRAL = auto()
 
+    # LATER: define if for Files, States, Uploader or something elsse
     @property
     def color(self) -> str:  # LATER: return color from palette
         match self:
@@ -40,11 +42,6 @@ class StatusView(Enum):
                 return cls.BAD
             case (_, _):
                 return cls.NEUTRAL
-
-
-class SimpleNameMixin:
-    def __str__(self) -> str:
-        return type(self).__name__
 
 
 class StatusViewMixin:
@@ -76,21 +73,3 @@ class UploadViews:
 
     def __repr__(self) -> str:
         return f"{self}[{self.remote_files}]"
-
-
-class CompareResultView:
-    """Mixin/helper for CompareResult — one place for CLI + log."""
-
-    def __log__(self) -> LogDTO:
-        return LogDTO(
-            message=f"compare {self.n_total} files",
-            level="INFO",
-            extra=self.counts(),
-        )
-
-    def __cli__(self) -> PanelDTO:
-        return PanelDTO.from_call(
-            text=self.summary_lines(),
-            title=f"Compare · {getattr(self, 'target', '?')}",
-            frame="cyan",
-        )

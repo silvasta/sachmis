@@ -5,20 +5,17 @@ from typing import Any
 
 from sstcore import System
 from sstcore.contract.cli import PanelDTO
-from sstcore.contract.event import DataEvent, EventName
+from sstcore.contract.event import EventName
 from sstcore.contract.external import RenderableType
 from sstcore.contract.log import LogDTO
 from sstcore.system import EmitFunctor
 from sstcore.utils.color import ColorBox
+from sstcore.utils.view.mixin.string import SimpleNameMixin
 
 from ...config import SachmisConfig
 from ...config.models.family import Provider
-from ...utils.views import (
-    SimpleNameMixin,
-    StatusView,
-    StatusViewMixin,
-    UploadViews,
-)
+from ...system.event import DataEvent
+from ...utils.views import StatusView, StatusViewMixin, UploadViews
 from ..files.upload import RemoteState, UploadFile
 
 c: ColorBox = ColorBox()
@@ -108,7 +105,7 @@ class FileUploader(_View, ABC):
     def _log(
         self,
         message: str,
-        event: EventName = DataEvent.REMOTE_SYNC,
+        event: EventName = DataEvent.TRACE,
         level: str = "DEBUG",
         **extra,
     ) -> None:
@@ -120,7 +117,7 @@ class FileUploader(_View, ABC):
         self,
         message: str,
         target: Any,
-        event: EventName = DataEvent.REMOTE_DANGLING,
+        event: EventName = DataEvent.REMOTE_ORPHAN,
     ):
         """Broadcast an Event that should be immediately visible"""
         self._log(message, event, level="WARNING", target=target)

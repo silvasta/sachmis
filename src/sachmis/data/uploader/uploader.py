@@ -2,10 +2,10 @@ from itertools import product
 
 from loguru import logger
 from sstcore import System
-from sstcore.contract.event import DataEvent
 from sstcore.system import Emitter
 
 from ...config.models.family import Provider
+from ...system.event import DataEvent
 from ..files.upload import RemoteState, UploadFile
 from .base import CompareResult
 from .google import GoogleUploader
@@ -39,7 +39,7 @@ def create_uploader(
 class Uploader:
     _uploaders: dict[str, RemoteUploader] = {}
 
-    def __init__(self, system: System, *, xai=False, google=False):
+    def __init__(self, system: System, xai=False, google=False):
         self.system: System = system
         if xai:
             self.prepare("xai")

@@ -3,7 +3,6 @@ from itertools import product
 from loguru import logger
 from sstcore import SafeTyper, System, printer
 from sstcore.cli import sargs
-from sstcore.contract.event import DataEvent
 from typer import Context
 
 from ...config import SachmisConfig
@@ -11,6 +10,7 @@ from ...data.arboreal import Forest
 from ...data.files import UploadFile
 from ...data.operator import CampManager
 from ...data.uploader import Uploader
+from ...system.event import DataEvent
 from ..args import Google, Xai
 
 
@@ -102,9 +102,7 @@ def online(
 ):
     """Show all files on remote registry"""
 
-    # MOVE: into Uploader
-    _sst: System = ctx.obj["config"]
-    uploader = Uploader(*_zero_is_all(xai, google))
+    uploader = Uploader(ctx.obj["system"], *_zero_is_all(xai, google))
     uploader.show_all_files()
 
 
@@ -119,9 +117,7 @@ def push(
 
     config: SachmisConfig = ctx.obj["config"]
 
-    # MOVE: into Uploader
-    _sst: System = ctx.obj["config"]
-    uploader = Uploader(*_zero_is_all(xai, google))
+    uploader = Uploader(ctx.obj["system"], *_zero_is_all(xai, google))
 
     with Forest.edit_mode(config.paths.forest_file) as forest:
         camp: CampManager = forest.get_camp()
@@ -148,12 +144,9 @@ def status(
 ):
     """Show remote status of all files in Forest"""
 
+    uploader = Uploader(ctx.obj["system"], *_zero_is_all(xai, google))
+
     config: SachmisConfig = ctx.obj["config"]
-
-    # MOVE: into Uploader
-    _sst: System = ctx.obj["config"]
-    uploader = Uploader(*_zero_is_all(xai, google))
-
     uploader.compare_with_remote_files(
         Forest.read_mode(config.paths.forest_file).files.files
     )
@@ -167,7 +160,7 @@ def clear(
 ):
     """Delete all files in remote registry"""
 
-    system: System = ctx.obj["config"]
+    system: System = ctx.obj["system"]
 
     uploader = Uploader(system, xai=xai, google=google)  # No _zero_is_all!
     if not uploader.clients:

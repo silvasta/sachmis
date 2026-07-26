@@ -46,7 +46,7 @@ class GoogleUploader(FileUploader):
         while getattr(online, "state", None) == "PROCESSING":
             self._log(f"waiting for Google process {file.name}")
             time.sleep(1)
-            online = self.client.files.get(name=online.name)
+            online = self.client.files.get(name=str(online.name))
 
         if getattr(online, "state", None) == "FAILED":
             raise ValueError(f"Google processing failed: {file.name}")
