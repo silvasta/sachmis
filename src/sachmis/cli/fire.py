@@ -153,8 +153,6 @@ def _prepare_model_args(
     #     stop=True,
     # )
 
-    emit.log("Model Selection")
-
     if models and (parsed_models := parse_raw_models(models)):
         text = f"{len(parsed_models)} Models parsed for Pipeline"
         printer.header(text)
