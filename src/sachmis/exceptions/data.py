@@ -1,6 +1,7 @@
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
+import networkx as nx
 from sstcore.utils import ColorBox
 
 from .base import ArborealError, ConversationError, DataOperationError
@@ -61,13 +62,55 @@ class ResponseError(ConversationError, ValueError):  # TODO: value?
 class TreeGraphError(ConversationError):
     """Ensure Observability of all DAGs at any Time"""
 
-    def __init__(self, message=None, bad_link=None):
-        # REFACTOR:
-        if bad_link:
-            message = f"{bad_link} directly linked to {bad_link}"
-        elif message is None:
-            message = "Invalid structure in Conversation DAG"
-        super().__init__(message)
+    def __init__(self, message: str, issue: str, **kwargs: Any):
+        super().__init__(message, issue=issue, **kwargs)
+        self.issue = issue
+        self.message = message
+
+    def _modify_if_needed(self, rows: list[str]) -> None:
+        issue_color = (
+            c.red
+            if self.issue in ["cycle_detected", "missing_parent"]
+            else c.yellow
+        )
+        rows.insert(1, f"{c.cyan('DAG Issue')}  {issue_color(self.issue)}")
+
+        if "source_id" in self.kwargs and "target_id" in self.kwargs:
+            src = (
+                self.kwargs.get("source_partition", "")
+                + " "
+                + self.kwargs["source_id"]
+            )
+            tgt = (
+                self.kwargs.get("target_partition", "")
+                + " "
+                + self.kwargs["target_id"]
+            )
+            rows.append(f"{c.magenta('Bad Link')}   {src} {c.r('->')} {tgt}")
+
+        if "cycle_path" in self.kwargs:
+            path_str = " -> ".join(
+                [str(node) for node in self.kwargs["cycle_path"]]
+            )
+            rows.append(f"{c.red('Cycle')}      {path_str}")
+
+    @classmethod
+    def from_cycle(cls, graph: nx.DiGraph) -> TreeGraphError:
+        """Factory method to safely attempt cycle extraction before raising"""
+        try:
+            cycle_edges = nx.find_cycle(graph)
+            cycle_nodes = [edge[0] for edge in cycle_edges] + [
+                cycle_edges[-1][1]
+            ]
+        except nx.NetworkXNoCycle:
+            cycle_nodes = ["Unknown Path"]
+
+        return cls(
+            message="Directed Acyclic Graph validation failed. Graph contains cycles.",
+            issue="cycle_detected",
+            cycle_path=cycle_nodes,
+            node_count=graph.number_of_nodes(),
+        )
 
 
 ### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --

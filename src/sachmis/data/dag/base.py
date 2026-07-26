@@ -82,7 +82,7 @@ class BipartiteDAG(BaseModel):
                 )
         return levels
 
-    def draw(  # AI: this I want to use for plots
+    def draw(
         self,
         figsize: tuple[int, int] | None = None,
         use_graphviz: bool = False,

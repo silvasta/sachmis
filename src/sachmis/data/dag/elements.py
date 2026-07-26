@@ -1,7 +1,7 @@
 """
 Create the Edges and Nodes for the SproutDAG
 
-- Store full Data of Prompt and Response
+- Store the Prompt and Response Data
 
 """
 
@@ -44,6 +44,10 @@ class ConversationNode(Node):
     def _data(self) -> Conversation:
         raise NotImplementedError
 
+    @property
+    def model(self) -> str | None:
+        raise NotImplementedError
+
 
 class PromptNode(ConversationNode):
     partition: Literal["P"] = "P"
@@ -57,6 +61,10 @@ class PromptNode(ConversationNode):
     def from_prompt(cls, prompt: Prompt) -> Self:
         return cls(uuid=prompt.unique_id, prompt=prompt)
 
+    @property
+    def model(self) -> None:
+        return None
+
 
 class ResponseNode(ConversationNode):
     partition: Literal["R"] = "R"
@@ -69,3 +77,7 @@ class ResponseNode(ConversationNode):
     @classmethod
     def from_response(cls, response: Response) -> Self:
         return cls(uuid=response.unique_id, response=response)
+
+    @property
+    def model(self) -> str:
+        return self.response.model
