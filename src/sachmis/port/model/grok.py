@@ -1,12 +1,28 @@
+"""
+Define the Grok xAI API Model access Parameter
+
+.
+"""
+
+__all__: list[str] = [
+    "Grok",
+]
+
+# IDEA: implement:
+# - grok-imagine-video
+# - Realtime API, text and audio ($3/hour)
+# - Text to Speech
+
+
 from loguru import logger
-from sstcore.utils.color import ColorBox
+from sstcore.brick.color.box import Colors
 
-from .family import ModelFamily
+from ._base import Model, Provider
 
-c = ColorBox()
+c = Colors()
 
 
-class Groks(ModelFamily):
+class Grok(Model):
     G45 = "g45"
     G43 = "g43"
     G420M = "g420"
@@ -16,40 +32,29 @@ class Groks(ModelFamily):
     G2 = "g2"
     GCF1 = "gcf1"
 
-    # LATER: implement:
-    # - grok-imagine-video
-    # - Realtime API, text and audio ($3/hour)
-    # - Text to Speech
-
     @property
-    def unique_letter(self) -> str:
-        """Used for pydantic Models -> str -> Models and for CLI"""
-        return "x"
-
-    @property
-    def family(self) -> str:
-        """Full name that is used for API call"""
-        return c.cyan(type(self).__name__)
-
-    @property
-    def target(self) -> str:
-        """Identifier for FileUploader"""
-        return "xai"
+    def provider(self) -> Provider:
+        return Provider.XAI
 
     @property
     def api_name(self) -> str:
         return {
-            Groks.G45: "grok-4.5",
-            Groks.G43: "grok-4.3",
-            Groks.G420M: "grok-4.20-multi-agent",
-            Groks.G420N: "grok-4.20-non-reasoning",
-            Groks.G420R: "grok-4.20-reasoning",
-            Groks.G4: "grok-4",
-            Groks.G2: "grok-2-image-1212",
-            Groks.GCF1: "grok-code-fast-1",
+            # IMPORTANT: filllllll
+            # IMPORTANT: filllllll
+            # IMPORTANT: filllllll
+            # IMPORTANT: filllllll
+            Grok.G45: "grok-4.5",
+            Grok.G43: "grok-4.3",
+            Grok.G420M: "grok-4.20-multi-agent",
+            Grok.G420N: "grok-4.20-non-reasoning",
+            Grok.G420R: "grok-4.20-reasoning",
+            Grok.G4: "grok-4",
+            Grok.G2: "grok-2-image-1212",
+            Grok.GCF1: "grok-code-fast-1",
         }[self]
 
     @property
+    # MOVE: to util, forward declare!
     def token_price(self) -> dict[str, float]:
         """Price list depending on model"""
         # TODO: price increase for high volume prompt
@@ -61,15 +66,15 @@ class Groks(ModelFamily):
         g43: dict[str, float] = {"input": 1.25, "cached": 0.2, "output": 2.5}
         g45: dict[str, float] = {"input": 2.0, "cached": 0.3, "output": 6}
         match self:
-            case Groks.GCF1:
+            case Grok.GCF1:
                 return code
-            case Groks.G4:
+            case Grok.G4:
                 return main
-            case Groks.G2:
+            case Grok.G2:
                 return image
-            case Groks.G420M | Groks.G420N | Groks.G420R | Groks.G43:
+            case Grok.G420M | Grok.G420N | Grok.G420R | Grok.G43:
                 return g43
-            case Groks.G45:
+            case Grok.G45:
                 return g45
 
     def usage_cost(self, token_usage: dict[str, int]) -> float:

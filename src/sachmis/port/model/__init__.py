@@ -1,8 +1,8 @@
 from loguru import logger
 
 from ..defaults import ModelToggle
-from .dummy import DummyFamily
-from .family import ModelFamily
+from ._dummy import DummyFamily
+from ._base import ModelFamily
 from .gemini import Geminis
 from .grok import Groks
 
