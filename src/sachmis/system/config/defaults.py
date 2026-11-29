@@ -1,11 +1,9 @@
 from typing import Literal
 
 from pydantic import BaseModel, Field
-from sstcore.config import SstDefaults
+from sstcore.system.config import SstDefaults
 
-### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
-### Models
-### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
+#  LINE: -- Models -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class ModelParam(BaseModel):
@@ -29,9 +27,7 @@ class ModelToggle(BaseModel):
     gemini: bool = True
 
 
-### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
-### Retry
-### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
+#  LINE: -- Retry -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class TenacityDefaults(BaseModel):
@@ -44,9 +40,7 @@ class TenacityDefaults(BaseModel):
     }
 
 
-### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
-### Context
-### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
+#  LINE: -- Context -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class ContextBase(BaseModel):
@@ -71,20 +65,7 @@ class ContextDefaults(BaseModel):  # TASK: unify strategy
     data_end: ContextBase = Field(default_factory=ContextBase)
 
 
-### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
-### App
-### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
-
-
-# class LogAndPrint(BaseModel):  # REMOVE: or find usage
-#     printer: bool = False
-#     log: bool = True
-#
-#
-# class LogAndPrintParam(BaseModel):  # REMOVE: or find usage
-#     PLACEHOLDER: LogAndPrint = Field(
-#         default_factory=lambda: LogAndPrint(printer=True, log=True)
-#     )
+#  LINE: -- App -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class DebugToggle(BaseModel):
@@ -112,9 +93,7 @@ GEMINI_API_KEY=
 """
 
 
-### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
-### The Assembly
-### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
+#  LINE: -- The Assembly -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class Defaults(SstDefaults):

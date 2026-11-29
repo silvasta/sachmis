@@ -1,7 +1,7 @@
 from sstcore.contract.event import Event
 from sstcore.system import EventBus, EventHandler
 
-from .event import DataEvent
+from .event1 import DataEvent
 
 
 def on_upload_metrics(event: Event): ...
