@@ -11,7 +11,7 @@ from sstcore.utils.color import ColorBox
 from ...config import SachmisConfig
 from ...config.models import uniques as model_uniques
 from ...exceptions import SachmisDataError
-from ...system.event import DataEvent
+from ...system.event1 import DataEvent
 from ...utils import model_from_unique
 from ..conversation import Prompt, Response
 from ..files import MarkdownRegistry

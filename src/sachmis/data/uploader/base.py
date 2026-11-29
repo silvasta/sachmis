@@ -13,7 +13,7 @@ from sstcore.utils.view.mixin.string import SimpleNameMixin
 
 from ...config import SachmisConfig
 from ...config.models.family import Provider
-from ...system.event import DataEvent
+from ...system.event1 import DataEvent
 from ...utils.views import StatusView, StatusViewMixin, UploadViews
 from ..files.upload import RemoteState, UploadFile
 

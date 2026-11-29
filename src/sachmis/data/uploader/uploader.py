@@ -5,7 +5,7 @@ from sstcore import System
 from sstcore.system import Emitter
 
 from ...config.models.family import Provider
-from ...system.event import DataEvent
+from ...system.event1 import DataEvent
 from ..files.upload import RemoteState, UploadFile
 from .base import CompareResult
 from .google import GoogleUploader
