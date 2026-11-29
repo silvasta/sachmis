@@ -7,6 +7,8 @@ from sstcore.port.represent import RichView
 
 c = Colors()
 
+# NEXT: resovle
+
 
 class StatusView(Enum):
     """Create Dynamic Views adaptive to the progress"""

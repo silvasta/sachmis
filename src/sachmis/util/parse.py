@@ -53,6 +53,7 @@ def parse_raw_models(raw_models: list[str]) -> list[ModelFamily]:
 
 
 if __name__ == "__main__":
+    # NEXT: resolve
     """Just to play around"""
     tests = [
         "x-g420",
