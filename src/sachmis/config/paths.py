@@ -1,23 +1,26 @@
-from contextlib import suppress
 from pathlib import Path
 from typing import Literal
 
-from loguru import logger
 from sstcore import PathGuard
-from sstcore.config import SstPaths
-from sstcore.utils import day_count
-from sstcore.utils.path import (
-    recursive_parent,
-    recursive_root,
-)
+from sstcore.brick.format.time import day_count
+from sstcore.system.config import SstPaths
+from sstcore.util.path import recursive_root
 
 from ..exceptions import ArborealTrackingError, NotInCampError
 from .defaults import Defaults
 from .names import Names
 
+# AI: some parts are outdated, but the overall issue with composed paths should be visible
+# - config.paths as interface was amazing so far, as well the file system operation safety!
+# - the file here was somehow manageable, uncomfortable sometimes, but ok
+# -> the idea is to create better visibility and scalability
 
-class Paths(SstPaths[Names, Defaults]):
+
+class Paths(SstPaths):
     """Assemble Project Paths, ensure with PathGuard if needed"""
+
+    _names: Names
+    _defaults: Defaults
 
     @property
     def active_biome(self) -> bool:
@@ -64,89 +67,57 @@ class Paths(SstPaths[Names, Defaults]):
         """Show number of Biomes in Biome Dir"""
         return len(self.biome_files)
 
+    ### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
+
     @property
     def iret_camp_dir(self) -> Path:
-        root: Path | None = recursive_root(
+        """Current Location in top folder of Camp?"""
+        if root := recursive_root(
             path=Path.cwd(), indicator=self._names.camp_dir
-        )
-        if root is None:
-            raise NotInCampError
-        return root
-
-    @property
-    def inside_camp(self) -> bool:
-        """Answer if the current Location is inside any IretCamp"""
-        return Path.cwd() == self.iret_camp_dir
-
-    def cwd_location_from_iret(self, strict=True) -> Path:
-        """Provide relative Path from camp root to CWD or Raise"""
-        return PathGuard.relative(
-            target=Path.cwd(), root=self.iret_camp_dir, strict=strict
-        )
-
-    def _this_executes_only_when_iret_camp_dir_exists(self) -> bool:
-        """Trick the ty-pe checker and provide clear suppress"""
-        return True
-
-    @property
-    def inside_oasis(self) -> bool:
-        with suppress(NotInCampError):
-            logger.debug(f"Inside {self.find_oasis=}")
-            if self._this_executes_only_when_iret_camp_dir_exists():
-                return True
-        return False
-
-    @property
-    def find_oasis(self):
-        parent: Path | None = recursive_parent(
-            path=Path.cwd(), parent_dir_name=self._names.hidden_dir
-        )
-        if parent is None:
-            raise NotInCampError
-        return parent
+        ):
+            return root
+        raise NotInCampError
 
     @property
     @PathGuard.dir
-    def camp_dir(self) -> Path:
-        return self.iret_camp_dir / self._names.camp_dir
+    def oasis_dir(self) -> Path:
+        return self.iret_camp_dir / self._names.oasis_dir
 
     @property
     def forest_file(self) -> Path:
-        """Error if not in base"""
-        return self.camp_dir / self._names.forest_file
+        return self.oasis_dir / self._names.forest_file
 
     @property
-    @PathGuard.dir
     def tree_dir(self) -> Path:
-        """Error if not in base"""
-        return self.camp_dir / self._names.tree_dir
+        return self.oasis_dir / self._names.tree_dir
 
     @PathGuard.unique(ensure_parent=True)
     def tree_file(self, id: int, topic: str) -> Path:
-        """Error if not in base"""
+        # NEXT:
+        # NEXT:
+        # NEXT:
         tree_file: str = self._names.tree_stem(id, topic)
         return self.tree_dir / f"{tree_file}.json"
 
     @property
     @PathGuard.file(default_content="", raise_error=True)
-    # FIX: no file outside forest!
     def input_prompt(self) -> Path:
         return Path.cwd() / self._names.prompt
 
     @property
     @PathGuard.dir
     def file_dir(self):
-        return self.camp_dir / self._names.file_dir
+        return self.oasis_dir / self._names.file_dir
+
+    @property
+    @PathGuard.dir
+    def image_dir(self):
+        return self.oasis_dir / self._names.image_dir
 
     @property
     def local_file_dir(self):
         """Used for loading files automatically"""
         return Path.cwd() / self._names.file_dir
-
-    @property
-    @PathGuard.dir
-    def image_dir(self):
-        return self.camp_dir / self._names.image_dir
 
     @property
     def local_image_dir(self):
@@ -171,7 +142,7 @@ class Paths(SstPaths[Names, Defaults]):
     @property
     @PathGuard.dir
     def camp_role_dir(self) -> Path:
-        return self.camp_dir / self._names.role_dir
+        return self.oasis_dir / self._names.role_dir
 
     @property
     @PathGuard.dir

@@ -1,6 +1,12 @@
-from sstcore.cli import SafeTyper, tools
-from sstcore.system.core import sst_system_loader
-from sstcore.system.setup import sst_bus_loader
+"""
+Assemble the App
+
+-
+"""
+
+from sstcore.console import SafeTyper
+from sstcore.console.tools import cli_tools
+from sstcore.system.boot import sst_bus_loader, sst_system_loader
 
 from ..config import config_loader
 from ..system.registry import register_sachmis_handlers
@@ -36,7 +42,7 @@ app.command("config")(command.config_details)
 app.add_typer(subapp.files)
 app.add_typer(subapp.biome)
 app.add_typer(subapp.forest)
-app.add_typer(tools)
+app.add_typer(cli_tools)
 
 
 attach_exception_handlers(app)

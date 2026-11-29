@@ -10,25 +10,34 @@ __all__: list[str] = [
 ]
 
 from pydantic import Field
+from sstcore.contract.cli import (
+    CliDTO,
+    GroupDTO,
+    MarkdownDTO,
+    PanelDTO,
+    TableDTO,
+)
 
 from .base import Conversation
-
-# FIX: config
 
 
 class Response(Conversation):
     model: str
     remote_id: str
     previous_response_id: str | None
-    # TASK: visualize usage
     usage: dict = Field(default_factory=dict)
 
-    content: str  # LATER: other data types
-
-    def _prepare_text_from_content(self):
+    def _prepare_content(self):
         return self.content
 
-    def _assemble_stem(self) -> str:
-        return config().names.response_stem(
-            id=self.sprout_id, model=self.model, topic=self.topic
+    def _stem_args(self) -> tuple:
+        return (self.sprout_id, self.model, self.topic)
+
+    def __cli__(self) -> CliDTO:
+        return GroupDTO(
+            items=[
+                PanelDTO(text=str(self), title=self.arbo_location()),
+                MarkdownDTO(text=self.content),
+                TableDTO.from_col_dicts(cols=self.usage),
+            ],
         )

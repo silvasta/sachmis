@@ -5,7 +5,8 @@ Provide shared attributes and namespace for Prompt and Response
 
 """
 
-from sstcore.contract.cli import CliDTO, GroupDTO, MarkdownDTO, PanelDTO
+from enum import StrEnum, auto
+
 from sstcore.utils.view.mixin.log import PydanticDataMixin
 
 __all__: list[str] = [
@@ -19,50 +20,46 @@ from boltons.strutils import slugify
 from pydantic import BaseModel, Field, model_validator
 
 
+class ConversationGuard(StrEnum):
+    """
+    Monitor the early creation of Prompt and Response
+
+    - Allow creation with invalid ID
+    - Defuse unsuccessful Termination
+    - Raise at invalid write attempt
+
+    """
+
+    VALID = auto()
+    INVALID = auto()
+
+
 class Conversation(PydanticDataMixin, BaseModel):
     """Prepare Base for all Prompts and Responses"""
 
     unique_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
 
-    tree_id: int = Field(ge=1)
-    sprout_id: int = Field(ge=1)
     topic: str
+    guard: ConversationGuard = ConversationGuard.INVALID
+    tree_id: int = 0
+    sprout_id: int = 0
 
-    no_slug_topic: str | None = None  # Saves the original un-slugified topic
+    @property
+    def content(self):
+        return self._prepare_content()
 
-    def _prepare_text_from_content(self) -> str:
-        raise NotImplementedError
-
-    def _assemble_stem(self) -> str:
+    def _prepare_content(self) -> str:
         raise NotImplementedError
 
     @property
-    def text(self) -> str:
-        """Convert content to result for rendering"""
-        return self._prepare_text_from_content()
+    def stem_args(self) -> tuple:
+        return self._stem_args()
 
-    @property
-    def sprout_stem(self) -> str:
-        return self._assemble_stem()
-
-    @classmethod
-    @model_validator(mode="before")
-    def slugify_topic_save_both_use_slug_as_topic(cls, data: Any) -> Any:
-        if isinstance(data, dict) and "topic" in data:
-            data["no_slug_topic"] = data.get("no_slug_topic", data["topic"])
-            data["topic"] = slugify(str(data["topic"]))
-        return data
+    def _stem_args(self):
+        raise NotImplementedError
 
     def arbo_location(self) -> str:
         return f"Tree[{self.tree_id}] Sprout[{self.sprout_id}]"
 
     def __str__(self) -> str:
-        return f"{type(self).__name__}_{self.sprout_id}: {self.topic}"
-
-    def __cli__(self) -> CliDTO:
-        return GroupDTO(
-            items=[
-                PanelDTO(text=str(self), title=self.arbo_location()),
-                MarkdownDTO(text=self.text),
-            ],
-        )
+        return f"{type(self).__name__}_{self.sprout_id} - {self.topic}"

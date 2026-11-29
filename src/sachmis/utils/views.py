@@ -1,12 +1,11 @@
 from enum import Enum, auto
 
 from rich.console import RenderableType
-from sstcore.contract.cli import PanelDTO
-from sstcore.contract.external import RichProtocol
-from sstcore.contract.log import LogDTO
-from sstcore.utils import ColorBox
+from sstcore.brick.color.box import Colors
+from sstcore.port.event.dto import LogDTO, PanelDTO
+from sstcore.port.represent import RichView
 
-c = ColorBox()
+c = Colors()
 
 
 class StatusView(Enum):
@@ -57,11 +56,11 @@ class UploadViews:
 
     def __cli__(self):
         title: RenderableType = (
-            self.__rich__() if isinstance(self, RichProtocol) else str(self)
+            self.__rich__() if isinstance(self, RichView) else str(self)
         )
-        PanelDTO.from_call(
-            target=self.remote_files,
-            title=title,
+        PanelDTO(  # NEXT: import @view
+            tuple(self.remote_files),
+            header=title,
         )
 
     def __log__(self):

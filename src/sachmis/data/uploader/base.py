@@ -4,9 +4,8 @@ from pathlib import Path
 from typing import Any
 
 from sstcore import System
-from sstcore.contract.cli import PanelDTO
+from sstcore.contract.cli import PanelDTO, Renderable
 from sstcore.contract.event import EventName
-from sstcore.contract.external import RenderableType
 from sstcore.contract.log import LogDTO
 from sstcore.system import EmitFunctor
 from sstcore.utils.color import ColorBox
@@ -21,68 +20,7 @@ from ..files.upload import RemoteState, UploadFile
 c: ColorBox = ColorBox()
 
 
-@dataclass
-class CompareResult:
-    target: Provider
-    matched: list[UploadFile] = field(default_factory=list)
-    local_only: list[UploadFile] = field(default_factory=list)
-    remote_only: list[RemoteState] = field(default_factory=list)
-
-    @property
-    def n_total(self) -> int:
-        return len(self.matched) + len(self.local_only) + len(self.remote_only)
-
-    def counts(self) -> dict[str, int]:
-        return {
-            "matched": len(self.matched),
-            "local_only": len(self.local_only),
-            "remote_only": len(self.remote_only),
-            "total": self.n_total,
-        }
-
-    def summary_lines(self) -> list[RenderableType]:
-        lines: list[RenderableType] = [
-            f"matched     {len(self.matched)}/{self.n_total}",
-            f"local only  {len(self.local_only)}/{self.n_total}",
-            f"remote only {len(self.remote_only)}/{self.n_total}",
-        ]
-        if self.local_only:  # LATER: colors back
-            lines.append("— local —")
-            lines.extend(self.local_only)
-        if self.matched:
-            lines.append("— matched —")
-            lines.extend(self.matched)
-        if self.remote_only:
-            lines.append("— remote —")
-            lines.extend(self.remote_only)
-        return lines
-
-    def __cli__(self):
-        return PanelDTO.from_call(
-            text=self.summary_lines(),
-            title=f"{self}",
-            frame="cyan",
-        )
-
-    def __str__(self):
-        return f"{type(self).__name__}[{self.target!r}]"
-
-    def __log__(self) -> LogDTO:
-        return LogDTO(
-            message=f"{self}",
-            level="INFO",
-            extra=self.counts(),
-        )
-
-    def __rich__(self) -> str:  # TEST:
-        c: dict[str, Any] = self.counts()
-        return f"{self} ✓{c['matched']} ∆{c['local_only']} ☁{c['remote_only']}"
-
-
-class _View(UploadViews, SimpleNameMixin, StatusViewMixin): ...  # TEST:
-
-
-class FileUploader(_View, ABC):
+class FileUploader(UploadViews, SimpleNameMixin, StatusViewMixin, ABC):
     """Public functions for upload and template for remotes"""
 
     def __init__(self, system: System, local_dir: Path | None = None) -> None:
@@ -113,7 +51,7 @@ class FileUploader(_View, ABC):
             event, self.sender, message, level=level, **extra
         )
 
-    def _warn(
+    def _warn(  # REMOVE:
         self,
         message: str,
         target: Any,
@@ -376,3 +314,61 @@ class _RemoteListView:
             title=self.provider.__rich__(),
             frame="cyan",
         )
+
+
+@dataclass
+class CompareResult:
+    target: Provider
+    matched: list[UploadFile] = field(default_factory=list)
+    local_only: list[UploadFile] = field(default_factory=list)
+    remote_only: list[RemoteState] = field(default_factory=list)
+
+    @property
+    def n_total(self) -> int:
+        return len(self.matched) + len(self.local_only) + len(self.remote_only)
+
+    def counts(self) -> dict[str, int]:
+        return {
+            "matched": len(self.matched),
+            "local_only": len(self.local_only),
+            "remote_only": len(self.remote_only),
+            "total": self.n_total,
+        }
+
+    def summary_lines(self) -> list[Renderable]:
+        lines: list[Renderable] = [
+            f"matched     {len(self.matched)}/{self.n_total}",
+            f"local only  {len(self.local_only)}/{self.n_total}",
+            f"remote only {len(self.remote_only)}/{self.n_total}",
+        ]
+        if self.local_only:  # LATER: colors back
+            lines.append("— local —")
+            lines.extend(self.local_only)
+        if self.matched:
+            lines.append("— matched —")
+            lines.extend(self.matched)
+        if self.remote_only:
+            lines.append("— remote —")
+            lines.extend(self.remote_only)
+        return lines
+
+    def __cli__(self):
+        return PanelDTO.from_call(
+            text=self.summary_lines(),
+            title=f"{self}",
+            frame="cyan",
+        )
+
+    def __str__(self):
+        return f"{type(self).__name__}[{self.target!r}]"
+
+    def __log__(self) -> LogDTO:
+        return LogDTO(
+            message=f"{self}",
+            level="INFO",
+            extra=self.counts(),
+        )
+
+    def __rich__(self) -> str:  # TEST:
+        c: dict[str, Any] = self.counts()
+        return f"{self} ✓{c['matched']} ∆{c['local_only']} ☁{c['remote_only']}"

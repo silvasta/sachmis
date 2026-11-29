@@ -68,6 +68,7 @@ class TreeGraphError(ConversationError):
         self.message = message
 
     def _modify_if_needed(self, rows: list[str]) -> None:
+        # TASK: cleanup, structure, sync with init args
         issue_color = (
             c.red
             if self.issue in ["cycle_detected", "missing_parent"]

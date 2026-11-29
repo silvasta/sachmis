@@ -24,9 +24,10 @@ from pydantic import BaseModel, Field
 from sstcore.data import FileRegistry, SstFile
 from sstcore.utils import ColorBox
 from sstcore.utils.view.mixin.log import PydanticDataMixin
+from sstcore.utils.view.mixin.string import SimpleNameMixin
 
 from ...config.models.family import Provider
-from ...utils.views import SimpleNameMixin, StatusView
+from ...utils.views import StatusView
 
 c = ColorBox()
 

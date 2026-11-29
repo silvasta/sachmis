@@ -14,17 +14,15 @@ from typing import Self
 from boltons.strutils import slugify
 from loguru import logger
 from pydantic import Field
+from sstcore.contract.cli import CliDTO, GroupDTO, MarkdownDTO, PanelDTO
 from sstcore.data import SstFile
 
 from ...exceptions import PromptError
 from ..files import Role, UploadFile
 from .base import Conversation
 
-# FIX: config
-
 
 class Prompt(Conversation):
-    # TASK: visualize input files
     role: Role | None = None
     files: list[UploadFile] = Field(default_factory=list)
     images: list[SstFile] = Field(default_factory=list)
@@ -33,25 +31,16 @@ class Prompt(Conversation):
 
     def attach_role(self, role: Role | None):
         self.role: Role | None = role
-        logger.info(f"Attached Role: {self.role}")
 
     def attach_files(self, files: list[UploadFile]):
         self.files: list[UploadFile] = files
-        logger.info(f"Attached Files: {len(self.files)}")
 
     def attach_images(self, images: list[SstFile]):
         self.images: list[SstFile] = images
-        logger.info(f"Attached Images: {len(self.images)}")
 
     @classmethod
-    def from_text(
-        cls,
-        content: str,
-        sprout_id: int,
-        tree_id: int,
-        topic: str | None = None,
-    ) -> Self:
-        """Load new Prompt from text and generate topic"""
+    def from_md(cls, content: str) -> Self:
+        """Create new Prompt from text and generate topic"""
 
         logger.info("Preparing Prompt from text input")
 
@@ -63,25 +52,14 @@ class Prompt(Conversation):
         prompt: Self = cls(
             topic=topic, content=content, sprout_id=sprout_id, tree_id=tree_id
         )
-        logger.info(f"Loaded: {prompt}")
 
         return prompt
 
-    @property
-    def has_role(self) -> bool:
-        return self.role is not None
-
-    @property
-    def role_content(self) -> str:
-        if self.role is None:
-            raise PromptError("No Role is loaded!")
-        return self.role.content
-
-    def _prepare_text_from_content(self):
+    def _prepare_content(self):
         return self.content
 
-    def _assemble_stem(self) -> str:
-        return config().names.prompt_stem(id=self.sprout_id, topic=self.topic)
+    def _stem_args(self) -> tuple:
+        return (self.sprout_id, self.topic)
 
     @staticmethod
     def _find_topic(topic: str | None, content: str) -> str:
@@ -108,3 +86,11 @@ class Prompt(Conversation):
                 return topic
 
         raise PromptError(f"Can't extract topic! {prompt_text=}")
+
+    def __cli__(self) -> CliDTO:
+        return GroupDTO(
+            items=[
+                PanelDTO(text=str(self), title=self.arbo_location()),
+                MarkdownDTO(text=self.content),
+            ],
+        )

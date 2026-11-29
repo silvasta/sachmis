@@ -10,20 +10,19 @@ __all__: list[str] = [
 
 from collections import defaultdict
 from pathlib import Path
-from typing import Self
+from typing import Self, Literal
 
 from loguru import logger
 from sstcore import PathGuard
 from sstcore.data import FileRegistry, SstFile
 from sstcore.utils import FolderScanner, PathTreeNode, ProjectFilter
-from sstcore.utils.parse import ParsedName
+from sstcore.utils.parse import SchemaName
 from sstcore.utils.tree import build_path_tree
 
 from ...config.models import uniques as model_uniques
-from ...config.names import TreeNameSchema
 from ...exceptions import SachmisLaunchError
 
-IGNORE_DIRS: set[str] = {".camp"}  # TODO:
+IGNORE_DIRS: set[str] = {".camp"}
 
 ALLOWED_EXTS: set[str] = {".md"}
 
@@ -32,13 +31,24 @@ def plot():  # TASK: customize tree plot
     _tree: PathTreeNode = build_path_tree(paths=[], root_name="name")
 
 
-# AI: the global config() fetches here are outdated, they are no longer in usage, they are just here because it made no sense so far to clean them up without a replacement or when the file anyway completely changes.
+class MarkdownFile(SstFile):
+    """A structurally aware file representation for Markdown DAG."""
+
+    node_type: Literal["tree", "prompt", "response", "unknown"] = "unknown"
+
+    tree_id: str | None = None  # Extracted from parents or self
+    sprout_id: str | None = None  # Extracted from parents or self
+    topic: str | None = None
+    ai_model: str | None = (
+        None  # 'model' is protected by Pydantic, using 'ai_model'
+    )
+
+    @property
+    def is_sprout(self) -> bool:
+        return self.node_type in {"prompt", "response"}
 
 
 class MarkdownRegistry(FileRegistry[SstFile]):
-    tree_parser: ParsedName
-    prompt_parser: ParsedName
-    response_parser: ParsedName
     scanner: FolderScanner
     _sync_mode: PathGuard.SyncMode = PathGuard.SyncMode.OVERRIDE
 
@@ -57,7 +67,6 @@ class MarkdownRegistry(FileRegistry[SstFile]):
     def find_tree_above(
         self, path: Path | None = None
     ) -> TreeNameSchema | None:
-        # IDEA: just use relative_path.part[0]?
         for part in (path or Path.cwd()).parts:
             if tree_schema := config().names.tree_schema_safe(part):
                 return tree_schema

@@ -3,16 +3,15 @@ from pathlib import Path
 
 import typer
 from rich.prompt import Confirm
-from sstcore import System
-from sstcore.tui import selector
-from sstcore.utils import printer
-from sstcore.utils.color import ColorBox
+from sstcore import System, printer
+from sstcore.brick.color.box import Colors
+from sstcore.console.select import selector
 
 from ...config import Paths, SachmisConfig
 from ...data.arboreal import ArborealTracker, Biome
 from ...exceptions import ArborealTrackingError
 
-c = ColorBox()
+c = Colors()
 
 
 class _BiomeStatus(StrEnum):
@@ -58,7 +57,7 @@ class DirStatus(StrEnum):
             case self.MULTI:
                 text = f"{c.g(paths.n_biome_files)} Biome Files found!"
                 printer.success(text)
-                printer.lines(list(paths.biome_files))
+                printer.lines(paths.biome_files)
 
 
 class BiomeOperator:

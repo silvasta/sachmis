@@ -2,16 +2,18 @@ from enum import StrEnum, auto
 from pathlib import Path
 
 from loguru import logger
-from sstcore import PathGuard
+from sstcore import PathGuard, System
+from sstcore.contract.event import EventName
 from sstcore.data import SstFile
+from sstcore.system.emit import ViewEmitter
 from sstcore.utils.color import ColorBox
 
-from ...config import config
+from ...config import SachmisConfig
 from ...config.models import uniques as model_uniques
-from ...config.names import id_keywords_backwards
-from ...exceptions import SachmisDataError, SachmisLaunchError
+from ...exceptions import SachmisDataError
+from ...system.event import DataEvent
 from ...utils import model_from_unique
-from ..conversation import Prompt, Response, SproutSelectorDTO
+from ..conversation import Prompt, Response
 from ..files import MarkdownRegistry
 
 
@@ -30,71 +32,38 @@ class Status(StrEnum):
 class MarkdownOperator:
     """Scan Filesystem, load Prompt, write Response, if needed in new Folder"""
 
-    scanned_tree_id: int = 0
-    _prompt_text: str = ""
-    _topic: str = ""
-
     status: Status = Status.UNDEFINED
     write_dir: Path = Path.cwd()
 
-    _result_files: list[Path] = []
+    result_files: list[Path] = []
 
-    @property
-    def result_file_paths(self) -> list[Path]:
-        """Provide absolute Paths of already written result files"""
-        return self._result_files
+    def __init__(self, system: System):
+        self._system: System = system
+        self.sender: str = type(self).__name__
+        self._view: ViewEmitter = self._system.emitter.make_view(self.sender)
 
-    def result_files_relative(
-        self,
-        root_dir: Path | None = None,
-    ) -> list[Path]:
-        """Provide relative Paths of already written result files"""
-        return list(
-            PathGuard.relative(target=path, root=root_dir, strict=False)
-            for path in self._result_files
-        )
-
-    @property
-    def topic(self):  # WARN: check how it is handed over and around!
-        """Ensure Handler has loaded a valid topic"""
-        if not (topic := self._topic):
-            name: str = self.__class__.__name__
-            SachmisDataError(f"{name} has no valid Prompt Topic!")
-        return topic
-
-    def __init__(self):
-        self._load_prompt_text()
+        self._load_prompt_text()  # LATER: optional
         self.scan_forest()
-        self._print_for_init()
-
-    def _print_for_init(self):  # MOVE: emit
-        if not config().paths.in_forest:
-            printer.danger("Outside Forest Dir!")
-        else:
-            relative_to_base = config().paths.cwd_to_base_dir()
-            printer.title(f"Location: {relative_to_base=}", frame="purple")
 
     def _load_prompt_text(self):
-
-        self.input_prompt_path: Path = config().paths.input_prompt
-        # FIX: no PathGuard.file if wrong directory!
-        logger.info(f"Loading prompt text from: {self.input_prompt_path=}")
-
-        self._prompt_text: str = self.input_prompt_path.read_text()
-        self._topic: str = Prompt.extract_topic(self._prompt_text)
-        logger.info(f"Loaded prompt with Topic: {self.topic}")
+        self.input_prompt_path: Path = self._config.paths.input_prompt
+        self._log(f"reading prompt text from: {self.input_prompt_path=}")
+        _prompt_text: str = self.input_prompt_path.read_text()
+        self._log("loading prompt")
+        self._prompt: Prompt = Prompt.from_md(content=_prompt_text)
+        self._log(f"Loaded {self._prompt}")
 
     def scan_forest(self):
         """Build Registry with FileTree of Forest Front View Files"""
 
         self.registry: MarkdownRegistry = MarkdownRegistry.ready()
-
-        if (tree_schema := self.registry.find_tree_above()) is None:
-            if not config().paths.cwd_in_top_dir:
-                raise SachmisLaunchError("Bad Location, Sprout has not Tree!")
-            self.scanned_tree_id = 0
-        else:
-            self.scanned_tree_id: int = tree_schema.tree_id
+        # NEXT:
+        # NEXT:
+        # NEXT:
+        # NEXT:
+        # NEXT:
+        # NEXT:
+        # NEXT:
 
     def models(self) -> list[SproutSelectorDTO]:
         """Provide Successor Models from CWD for Selection"""
@@ -278,3 +247,27 @@ class MarkdownOperator:
     ### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
     ### END of Representation
     ### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
+    def result_files_relative(
+        self,
+        root_dir: Path | None = None,
+    ) -> list[Path]:
+        """Provide relative Paths of already written result files"""
+        return list(
+            PathGuard.relative(target=path, root=root_dir, strict=False)
+            for path in self.result_files
+        )
+
+    @property
+    def _config(self) -> SachmisConfig:
+        return self._system.config
+
+    def _log(
+        self,
+        message: str,
+        event: EventName = DataEvent.TRACE,
+        level: str = "DEBUG",
+        **extra,
+    ) -> None:
+        self._system.emitter.log(
+            event, self.sender, message, level=level, **extra
+        )

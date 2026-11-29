@@ -17,7 +17,7 @@ dependencies = [
   "pydot>=4.0.1",         # TODO: check if needed
   "pyvis>=0.3.2",         # TODO: check if needed
   "rich>=14.1.0",
-  "sstcore>=0.2.2",
+  "silvasta==0.4.0b1",
   "tenacity>=9.1.4",
   "textual>=7.3.0",
   "tqdm>=4.67.1",         # TODO: check replace with rich
@@ -26,7 +26,7 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-sstcore = { path = "/home/silvan/Code/sstcore/latest", editable = true }
+silvasta = { path = "/home/silvan/Code/sstcore/latest", editable = true }
 # sstcore = { git = "https://github.com/silvasta/silvasta", tag = "v0.3.0b2" }
 
 [project.scripts]
