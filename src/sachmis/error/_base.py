@@ -1,7 +1,7 @@
 """
-Define the Shape of the Exceptions
+Define the Structure of the Sachmis Exceptions
 
-.
+-
 """
 
 from sstcore.error import SstCoreError
