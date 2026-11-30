@@ -7,7 +7,7 @@ import pytest
 from sstcore.port.solid import EnumFieldMap
 
 from sachmis.port.model import Gemini, Grok, Model
-from sachmis.util._csv import ModelTable
+from sachmis.util.cost import ModelTable
 
 # ---------------------------------------------------------------------------
 # 1. EnumField hydration & CSV coverage
@@ -52,7 +52,7 @@ def test_grok_g45_metadata() -> None:
 def test_csv_strips_header_whitespace_and_parses_dates(tmp_path: Path) -> None:
     csv_file = tmp_path / "valid.csv"
     csv_file.write_text(
-        "model_unique, model_name, window, price_input, price_output,"
+        "model_unique, model_name, context_window, price_input, price_output,"
         " price_cache, update\n"
         "m1, test-model, 128000, 1.5, 6.0, 0.15, 01.01.2027\n"
         "m2, test-model-2, 64000, 0.5, 2.0, 0.05,\n",
@@ -68,7 +68,7 @@ def test_csv_strips_header_whitespace_and_parses_dates(tmp_path: Path) -> None:
 def test_csv_rejects_duplicate_model_unique(tmp_path: Path) -> None:
     csv_file = tmp_path / "dupes.csv"
     csv_file.write_text(
-        "model_unique,model_name,window,price_input,price_output,"
+        "model_unique,model_name,context_window,price_input,price_output,"
         "price_cache,update\n"
         "m1,model-a,100000,1,2,0.1,\n"
         "m1,model-b,100000,1,2,0.1,\n",

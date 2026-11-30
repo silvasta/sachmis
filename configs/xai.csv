@@ -1,4 +1,4 @@
-model_unique, model_name, window, price_input,price_output,price_cache,update,
+model_unique, model_name, context_window, price_input,price_output,price_cache,update,
 g47,grok-4.7,500000,2,6,0.5,,
 g46,grok-4.6,500000,2,6,0.5,,
 g45,grok-4.5,500000,2,6,0.3,,

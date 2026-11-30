@@ -13,15 +13,15 @@ __all__: list[str] = [
 ]
 
 
-from collections.abc import Mapping
 from enum import Enum
-from typing import Any
+from typing import Unpack as _U  # noqa: N814
 
 from sstcore.brick.color.box import Colors
+from sstcore.port._types import Types as _T  # noqa:N814
 from sstcore.port.modulepath import ModulePath
 from sstcore.port.solid import EnumField, SstEnumMeta
 
-from ._data import CostCalculating, EvaluatedCost, ModelData
+from ._data import CostCalculating, Eval, EvaluatedCost, ModelData
 from ._provider import Provider
 
 c = Colors()
@@ -32,10 +32,8 @@ class Model(Enum, metaclass=SstEnumMeta):
 
     data = EnumField[CostCalculating]()
 
-    def usage_cost(
-        self, usage: Mapping[str, Any], *, batch: bool = False
-    ) -> EvaluatedCost:
-        return self.data.calculate(self.provider, usage, batch=batch)
+    def usage_cost(self, usage: _T.StrMap, **tkw: _U[Eval]) -> EvaluatedCost:
+        return self.data.evaluate(usage, **tkw)
 
     @property
     def provider(self) -> Provider:
@@ -74,7 +72,7 @@ class Grok(Model):
     GCF1 = "gcf1"
 
     data = EnumField[ModelData].imports(
-        path=ModulePath.parse("sachmis.util._csv:load_grok"),
+        path=ModulePath.parse("sachmis.util.cost:GrokTable.load_map"),
     )
 
     @property
@@ -92,7 +90,7 @@ class Gemini(Model):
     G38 = "g38"
 
     data = EnumField[ModelData].imports(
-        path=ModulePath.parse("sachmis.util._csv:load_gemini"),
+        path=ModulePath.parse("sachmis.util.cost:GeminiTable.load_map"),
     )
 
     @property
@@ -112,5 +110,5 @@ class DummyModel(Model):
         return Provider.DUMMY
 
     data = EnumField[ModelData].imports(
-        path=ModulePath.parse("sachmis.util._csv:load_dummy"),
+        path=ModulePath.parse("sachmis.util.cost:DummyTable.load_map"),
     )

@@ -5,40 +5,30 @@ Calculate the Price out of Token and Usage
 """
 
 __all__: list[str] = [
-    "ModelCost",  # LATER: derive per Model
+    "ModelCost",
+    "GrokCost",
+    "GeminiCost",
+    "DummyCost",
 ]
 
-from collections.abc import Mapping
 from decimal import Decimal
-from typing import Any, Unpack
+from typing import Unpack as _U  # noqa: N814
 
 from loguru import logger
-from sstcore.port.solid import EnumError
-
-from ..port.model import EvaluatedCost, ModelData, Provider
-from ..port.model._data import Eval
-from ..port.model._mixin import GrokMixin, GeminiMixin, DummyMixin
 from sstcore.port._types import Types as _T  # noqa:N814
 
+from ...port import model as _pm
+from ...port.model import Eval
 
-_MILLION = Decimal("1_000_000")
+MILLION = Decimal("1_000_000")
 
 
-class ModelCost(ModelData):
-    def evaluate(self, usage: _T.StrMap, **tkw: Unpack[Eval]) -> EvaluatedCost:
+class ModelCost(_pm.ModelData, _pm.ModelMixin):
+    """Evolve ModelData to an operating Tool"""
+
+    def evaluate(self, usage: _T.StrMap, **tkw: _U[Eval]) -> _pm.EvaluatedCost:
+        """Prepare for Models"""
         raise NotImplementedError(usage, tkw)
-
-    def calculate(
-        self, provider: Provider, usage: _T.StrMap, **tkw: Unpack[Eval]
-    ) -> EvaluatedCost:
-        match provider:
-            case Provider.GOOGLE:
-                return GeminiCost.evaluate(usage, **tkw)
-            case Provider.XAI:
-                return GrokCost.evaluate(usage, **tkw)
-            case Provider.DUMMY:
-                return DummyCost.evaluate(usage, **tkw)
-        raise EnumError(provider, "Failed Dispatch")
 
     def compute(
         self,
@@ -48,22 +38,22 @@ class ModelCost(ModelData):
         output: int = 0,
         thinking: int = 0,
         batch: bool = False,
-    ) -> EvaluatedCost:
+    ) -> _pm.EvaluatedCost:
         factor: Decimal = self.batch_discount if batch else Decimal("1")
         out: int = output + thinking
-        return EvaluatedCost(
+        return _pm.EvaluatedCost(
             input_tokens=uncached_input,
             cached_tokens=cached,
             output_tokens=output,
             thinking_tokens=thinking,
-            input_cost=(uncached_input * self.price_input / _MILLION) * factor,
-            cached_cost=(cached * self.price_cache / _MILLION) * factor,
-            output_cost=(out * self.price_output / _MILLION) * factor,
+            input_cost=(uncached_input * self.price_input / MILLION) * factor,
+            cached_cost=(cached * self.price_cache / MILLION) * factor,
+            output_cost=(out * self.price_output / MILLION) * factor,
         )
 
 
-class GeminiCost(ModelCost, GeminiMixin):
-    def evaluate(self, usage: _T.StrMap, **tkw: Unpack[Eval]) -> EvaluatedCost:
+class GeminiCost(ModelCost, _pm.GeminiMixin):
+    def evaluate(self, usage: _T.StrMap, **tkw: _U[Eval]) -> _pm.EvaluatedCost:
         prompt_total = int(usage.get("prompt_token_count") or 0)
         cached = int(usage.get("cached_content_token_count") or 0)
         tool_prompt = int(usage.get("tool_use_prompt_token_count") or 0)
@@ -79,7 +69,7 @@ class GeminiCost(ModelCost, GeminiMixin):
         )
 
 
-class GrokCost(ModelCost, GrokMixin):
+class GrokCost(ModelCost, _pm.GrokMixin):
     KNOWN_KEYS: frozenset[str] = frozenset(
         {
             "totalTokens",
@@ -91,7 +81,7 @@ class GrokCost(ModelCost, GrokMixin):
         }
     )
 
-    def evaluate(self, usage: _T.StrMap, **tkw: Unpack[Eval]) -> EvaluatedCost:
+    def evaluate(self, usage: _T.StrMap, **tkw: _U[Eval]) -> _pm.EvaluatedCost:
         if miss := set(usage) - self.KNOWN_KEYS:
             logger.warning(f"Unknown xAI Usage, (likely server tools): {miss}")
         return self.compute(
@@ -103,7 +93,7 @@ class GrokCost(ModelCost, GrokMixin):
         )
 
 
-class DummyCost(ModelCost, DummyMixin):
-    def evaluate(self, usage: _T.StrMap, **tkw: Unpack[Eval]) -> EvaluatedCost:
+class DummyCost(ModelCost, _pm.DummyMixin):
+    def evaluate(self, usage: _T.StrMap, **tkw: _U[Eval]) -> _pm.EvaluatedCost:
         _ = usage
         return self.compute(batch=tkw.get("batch"))

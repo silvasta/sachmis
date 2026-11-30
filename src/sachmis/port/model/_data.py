@@ -6,17 +6,18 @@ Test for general cost definintion
 
 __all__: list[str] = [
     "ModelData",
-    "OptionalDate",
+    "CostCalculating",
+    "Eval",
     "EvaluatedCost",
 ]
 
-from collections.abc import Mapping
 from decimal import Decimal
-from typing import Any, Protocol, TypedDict
+from typing import Protocol, TypedDict
+from typing import Unpack as _U  # noqa: N814
 
 from pydantic import BaseModel, ConfigDict, Field
+from sstcore.port._types import Types as _T  # noqa:N814
 
-from ._provider import Provider
 from ._zero import OptionalDate
 
 
@@ -47,13 +48,8 @@ class CostCalculating(Protocol):
     @property
     def context_window(self) -> int: ...
 
-    def calculate(
-        self,
-        provider: Provider,
-        usage: Mapping[str, Any],
-        *,
-        batch: bool = False,
-    ) -> EvaluatedCost: ...
+    def evaluate(self, usage: _T.StrMap, **tkw: _U[Eval]) -> EvaluatedCost:
+        """Compute the Price with the Usage and internal Table"""
 
 
 class Eval(TypedDict):  # CHECK:

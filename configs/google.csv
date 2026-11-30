@@ -1,4 +1,4 @@
-model_unique, model_name, window, price_input,price_output,price_cache,update
+model_unique, model_name, context_window, price_input,price_output,price_cache,update
 g38, gemini-3.8-flash,1000000,0.75,3.75,0.075,01.01.2027
 g4a, gemini-4-argon,1000000,4,20,0.2
 g4c, gemini-4-carbon,1000000,4,20,0.2
