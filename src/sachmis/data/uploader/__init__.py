@@ -6,7 +6,7 @@ __all__: list[str] = [
     "RemoteUploader",
 ]
 
-from .base import FileUploader
-from .google import GoogleUploader
-from .uploader import RemoteUploader, Uploader
-from .xai import XaiUploader
+from ._base import FileUploader
+from ._google import GoogleUploader
+from ._uploader import RemoteUploader, Uploader
+from ._xai import XaiUploader

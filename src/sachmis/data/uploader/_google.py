@@ -3,9 +3,9 @@ from typing import Any
 
 from google.genai import Client
 
-from ...config.models.family import Provider
+from ...port.model import Provider
 from ..files.upload import GoogleUploadState, UploadFile
-from .base import FileUploader
+from ._base import FileUploader
 
 
 class GoogleUploader(FileUploader):

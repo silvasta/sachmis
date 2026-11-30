@@ -25,18 +25,15 @@ from ._names import Names
 class Paths(SstPaths[Defaults, Names]):
     """Assemble Project Paths, ensure with PathGuard if needed"""
 
-    # _names: Names
-    # _defaults: Defaults
-
     @property
     def active_biome(self) -> bool:
         """Check if File of active Biome Exists"""
-        return self.unconfirmed_biome_file.exists()
+        return self.unconfirmed_biome_file().exists()
 
     @PathGuard.dir
     def biome_dir(self) -> Path:
         """Provide ensured Biome Dir relative to Home Setup"""
-        return self.data_home / "biome"
+        return self.data_dir / "biome"
 
     def biome_file(self, name: str | None = None) -> Path:
         """Provide ensured Path to active or assembled Biome File"""
@@ -55,7 +52,7 @@ class Paths(SstPaths[Defaults, Names]):
             if name is None
             else f"{name.rstrip('.json')}.json"  # name == stem!
         )
-        return self.biome_dir / filename
+        return self.biome_dir() / filename
 
     def unconfirmed_biome_file(self, name: str | None = None) -> Path:
         """Provide assembled Biome Path with value from Names"""
@@ -63,11 +60,11 @@ class Paths(SstPaths[Defaults, Names]):
 
     def biome_files(self) -> set[Path]:
         """Provide Paths of all Biomes"""
-        return set(self.biome_dir.glob("*.json"))
+        return set(self.biome_dir().glob("*.json"))
 
     def n_biome_files(self) -> int:
         """Show number of Biomes in Biome Dir"""
-        return len(self.biome_files)
+        return len(self.biome_files())
 
     ### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
 
@@ -86,18 +83,15 @@ class Paths(SstPaths[Defaults, Names]):
 
     @property
     def forest_file(self) -> Path:
-        return self.oasis_dir / self._names.forest_file
+        return self.oasis_dir() / self._names.forest_file
 
     @property
     def tree_dir(self) -> Path:
-        return self.oasis_dir / self._names.tree_dir
+        return self.oasis_dir() / self._names.tree_dir
 
     @PathGuard.unique(ensure_parent=True)
     def tree_file(self, id: int, topic: str) -> Path:
-        # NEXT:
-        # NEXT:
-        # NEXT:
-        tree_file: str = self._names.tree_stem(id, topic)
+        tree_file: str = self._names.tree_stem((id, topic))
         return self.tree_dir / f"{tree_file}.json"
 
     @PathGuard.file(default_content="", raise_error=True)
@@ -106,11 +100,11 @@ class Paths(SstPaths[Defaults, Names]):
 
     @PathGuard.dir
     def file_dir(self):
-        return self.oasis_dir / self._names.file_dir
+        return self.oasis_dir() / self._names.file_dir
 
     @PathGuard.dir
     def image_dir(self):
-        return self.oasis_dir / self._names.image_dir
+        return self.oasis_dir() / self._names.image_dir
 
     @property
     def local_file_dir(self):
@@ -124,56 +118,58 @@ class Paths(SstPaths[Defaults, Names]):
 
     @PathGuard.dir
     def role_dir(self) -> Path:
-        return self.data_home / self._names.role_dir.lower()
+        return self.data_dir / self._names.role_dir.lower()
 
     def role_paths(
         self, mode: Literal["all", "local", "global"] = "all"
     ) -> list[Path]:
         roles: list[Path] = []
         if mode in ("all", "global"):
-            roles.extend(self.role_dir.glob("*"))
+            roles.extend(self.role_dir().glob("*"))
         if mode in ("all", "local"):
-            roles.extend(self.camp_role_dir.glob("*"))
+            roles.extend(self.camp_role_dir().glob("*"))
         return roles
 
     @PathGuard.dir
     def camp_role_dir(self) -> Path:
-        return self.oasis_dir / self._names.role_dir
+        return self.oasis_dir() / self._names.role_dir
 
     @PathGuard.dir
     def inactive_role_dir(self) -> Path:
-        return self.role_dir.with_stem(f"inactive-{self.role_dir.stem}")
+        return self.role_dir().with_stem(f"inactive-{self.role_dir().stem}")
 
     def inactive_role_paths(
         self, mode: Literal["all", "local", "global"] = "all"
     ) -> list[Path]:
-        i_camp_role_dir: Path = self.inactive_camp_role_dir
+        i_camp_role_dir: Path = self.inactive_camp_role_dir()
         return [
-            *(self.inactive_role_dir.glob("*") if mode == "global" else []),
+            *(self.inactive_role_dir().glob("*") if mode == "global" else []),
             *(i_camp_role_dir.glob("*") if mode == "local" else []),
         ]
 
     @PathGuard.dir
     def inactive_camp_role_dir(self) -> Path:
-        return self.role_dir.with_stem(f"inactive-{self.camp_role_dir.stem}")
+        return self.role_dir().with_stem(
+            f"inactive-{self.camp_role_dir().stem}"
+        )
 
     @PathGuard.dir
     def full_response_dir(self) -> Path:
-        return self.state_home / self._names.response_dir
+        return self.state_dir / self._names.response_dir
 
     @PathGuard.unique
     def full_response(self, topic: str, model: str, suffix=".txt") -> Path:
         stem = f"{day_count()}_{model}_{topic}{suffix}"
-        return self.full_response_dir / stem
+        return self.full_response_dir() / stem
 
     @PathGuard.unique(ensure_parent=True)
     def prompt_file(self, write_dir: Path, id: int, topic: str) -> Path:
-        prompt_file: str = self._names.prompt_stem(id, topic)
+        prompt_file: str = self._names.prompt_stem((id, topic))
         return write_dir / f"{prompt_file}.md"
 
     @PathGuard.unique(ensure_parent=True)
     def response_file(
         self, write_dir: Path, id: int, model: str, topic: str
     ) -> Path:
-        response_file: str = self._names.response_stem(id, model, topic)
+        response_file: str = self._names.response_stem((id, model, topic))
         return write_dir / f"{response_file}.md"

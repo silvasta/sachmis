@@ -2,10 +2,9 @@ from typing import Any
 
 from xai_sdk import Client
 
-from sachmis.config.models.family import Provider
-
+from ...port.model import Provider
 from ..files.upload import UploadFile, XaiUploadState
-from .base import FileUploader
+from ._base import FileUploader
 
 
 class XaiUploader(FileUploader):

@@ -2,14 +2,14 @@ from itertools import product
 
 from loguru import logger
 from sstcore import System
-from sstcore.system import Emitter
+from sstcore.port.event.emit import Emit
 
-from ...config.models.family import Provider
-from ...system.event1 import DataEvent
+from ...port.event.name import DataEvent
+from ...port.model import Provider
 from ..files.upload import RemoteState, UploadFile
-from .base import CompareResult
-from .google import GoogleUploader
-from .xai import XaiUploader
+from ._base import CompareResult
+from ._google import GoogleUploader
+from ._xai import XaiUploader
 
 type RemoteUploader = XaiUploader | GoogleUploader
 
@@ -61,7 +61,7 @@ class Uploader:
         self, files: list[UploadFile], *, ensure: bool = True
     ) -> list[UploadFile]:
         uploaded: list[UploadFile] = []
-        em: Emitter = self.system.emitter
+        em: Emit = self.system.emitter
         for file, uploader in product(files, self.clients):
             try:
                 uploader.sync_local_file(file, ensure=ensure)

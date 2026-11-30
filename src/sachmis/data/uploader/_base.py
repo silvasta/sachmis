@@ -4,37 +4,39 @@ from pathlib import Path
 from typing import Any
 
 from sstcore import System
-from sstcore.contract.cli import PanelDTO, Renderable
-from sstcore.contract.event import EventName
-from sstcore.contract.log import LogDTO
-from sstcore.system import EmitFunctor
-from sstcore.utils.color import ColorBox
-from sstcore.utils.view.mixin.string import SimpleNameMixin
+from sstcore.brick.color.box import Colors
+from sstcore.forge.view import views
+from sstcore.port.event.dto import LogDTO, PanelDTO
+from sstcore.port.event.emit import LogEmit
+from sstcore.port.event.name import EventName
+from sstcore.port.represent import CliRenderable
 
-from ...config import SachmisConfig
-from ...config.models.family import Provider
-from ...system.event1 import DataEvent
-from ...utils.views import StatusView, StatusViewMixin, UploadViews
+from ...port.event.name import DataEvent
+from ...port.model import Provider
+from ...system.config import SachmisConfig
+from ...util.views import StatusView, StatusViewMixin, UploadViews
 from ..files.upload import RemoteState, UploadFile
 
-c: ColorBox = ColorBox()
+c: Colors = Colors()
 
 
-class FileUploader(UploadViews, SimpleNameMixin, StatusViewMixin, ABC):
+class FileUploader(
+    UploadViews, views.string.SimpleNameMixin, StatusViewMixin, ABC
+):
     """Public functions for upload and template for remotes"""
 
     def __init__(self, system: System, local_dir: Path | None = None) -> None:
         self._system: System = system
-        self.local_dir: Path = local_dir or self._config.paths.file_dir
+        self.local_dir: Path = local_dir or self._config.paths.file_dir()
         self.online_files: list[Any] = []  # unvalidated (unknown) files
 
         self.status: StatusView = StatusView.NEUTRAL
         self.sender: str = type(self).__name__
 
-        self._emit: EmitFunctor = system.emitter.make(
+        self._emit: LogEmit = system.emitter.make(
             DataEvent.UPLOAD_COMPLETED, self.sender
         )
-        self._emit_fail: EmitFunctor = system.emitter.make(
+        self._emit_fail: LogEmit = system.emitter.make(
             DataEvent.UPLOAD_FAILED, self.sender
         )
         self._load_client()
@@ -62,11 +64,12 @@ class FileUploader(UploadViews, SimpleNameMixin, StatusViewMixin, ABC):
         self._view(event, target=target)
 
     def _view(self, event: EventName, target: Any) -> None:
+        # REMOVE: replace by new setup
         return self._system.emitter.view(event, self.sender, target)
 
     @property
     def _config(self) -> SachmisConfig:
-        return self._system.config
+        return self._system.config  # ty:ignore
 
     @property
     @abstractmethod
@@ -270,6 +273,7 @@ class _FetchedView:
 
     def __cli__(self):
 
+        # TODO: replace by new DtoFactory
         return PanelDTO.from_call(
             text=f"{self.count} remote files",
             title=self.target,
@@ -309,6 +313,7 @@ class _RemoteListView:
 
     def __cli__(self):
 
+        # TODO: replace by new DtoFactory
         return PanelDTO.from_call(
             text=[str(s) for s in self.states] or ["⟨empty⟩"],
             title=self.provider.__rich__(),
@@ -335,8 +340,8 @@ class CompareResult:
             "total": self.n_total,
         }
 
-    def summary_lines(self) -> list[Renderable]:
-        lines: list[Renderable] = [
+    def summary_lines(self) -> list[CliRenderable]:
+        lines: list[CliRenderable] = [
             f"matched     {len(self.matched)}/{self.n_total}",
             f"local only  {len(self.local_only)}/{self.n_total}",
             f"remote only {len(self.remote_only)}/{self.n_total}",
@@ -353,6 +358,7 @@ class CompareResult:
         return lines
 
     def __cli__(self):
+        # TODO: replace by new DtoFactory
         return PanelDTO.from_call(
             text=self.summary_lines(),
             title=f"{self}",
