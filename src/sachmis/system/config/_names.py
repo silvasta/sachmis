@@ -1,7 +1,18 @@
+"""
+Define the Serializable Configuration
+
+.
+"""
+
+__all__: list[str] = [
+    "Names",
+]
+
+
 from functools import cached_property
 
-from sstcore.config import SstNames
-from sstcore.utils.parse import SchemaName
+from sstcore.system.config import SstNames
+from sstcore.util.parse import SchemaName
 
 
 class Names(SstNames):

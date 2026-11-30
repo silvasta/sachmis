@@ -1,11 +1,16 @@
-from sstcore.config import ConfigManager
-from sstcore.system.boot import ConfigLoader, sst_config_loader
+"""
+Define the Serializable Configuration
 
-from . import models
-from .defaults import Defaults
-from .names import Names
-from .paths import Paths
-from .settings import Settings
+.
+"""
+
+from sstcore.system.boot import ConfigLoader, sst_config_loader
+from sstcore.system.config import ConfigManager
+
+from ._defaults import Defaults
+from ._names import Names
+from ._paths import Paths
+from ._settings import Settings
 
 __all__: list[str] = [
     "SachmisConfig",
@@ -14,11 +19,10 @@ __all__: list[str] = [
     "Settings",
     "Names",
     "Defaults",
-    "models",
 ]
 
 
-type SachmisConfig = ConfigManager[Settings, Names, Defaults, Paths]
+type SachmisConfig = ConfigManager[Defaults, Names, Paths, Settings]
 
 
 def config_loader() -> ConfigLoader:

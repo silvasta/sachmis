@@ -1,104 +1,28 @@
 {
+  "defaults": {
+    "timestamp_format": "%Y-%m-%d_%H-%M-%S",
+    "input_date_formats": [
+      "%d-%m-%Y",
+      "%Y-%m-%d"
+    ],
+    "dot_env_content": ""
+  },
   "names": {
     "project": "sstcore",
     "data_dir": "data",
-    "plot_dir": "plots",
-    "setting_file": "sachmis_config.json",
-    "biome_file": "test.json",
-    "response_dir": "full_response",
-    "role_dir": "Roles",
-    "forest_file": "forest.json",
-    "base_dir": "base",
-    "camp_dir": ".camp",
-    "tree_dir": "Trees",
-    "file_dir": "Files",
-    "image_dir": "Images",
-    "prompt": "prompt.md",
-    "tree_pattern": "t_{tree_id}_{topic}",
-    "prompt_pattern": "p_{sprout_id}_{topic}",
-    "response_pattern": "r_{sprout_id}_{model}_{topic}"
-  },
-  "defaults": {
-    "timestamp_format": "%Y-%m-%d_%H-%M-%S",
-    "input_date_formats": ["%d-%m-%Y", "%Y-%m-%d"],
-    "dot_env_content": "",
-    "gemini": {
-      "thinking_budget": -1
-    },
-    "grok": {
-      "timeout": 3600,
-      "store_messages": true,
-      "n_agents": 16
-    },
-    "active": {
-      "dummy": true,
-      "grok": true,
-      "gemini": true
-    },
-    "tenacity": {
-      "max_attempts": 5,
-      "wait_exponential": {
-        "multiplier": 60,
-        "min": 300,
-        "max": 1800
-      }
-    },
-    "context": {
-      "forest_error": {
-        "swallow": false
-      },
-      "forest_end": {
-        "swallow": false
-      },
-      "tree_error": {
-        "swallow": false
-      },
-      "tree_end": {
-        "swallow": false
-      },
-      "data_error_arboreal": {
-        "swallow": true
-      },
-      "data_error_sachmis": {
-        "swallow": true
-      },
-      "data_end": {
-        "swallow": false
-      }
-    },
-    "debug": {
-      "subapp": true,
-      "pause_at_tree_extract": true,
-      "print_at_tree_extract": true,
-      "draw_tree_at_back_attach": true,
-      "printer_debugs": true
-    },
-    "on_missing": {
-      "biome": "prompt"
-    },
-    "topic": "Time to select a Topic"
+    "plot_dir": "plots"
   },
   "log": {
     "print_at_setup": false,
-    "setup_source": "Custom: config.settings.log",
     "log_dir": "/home/silvan/PolyBox/Code/sachmis/latest/logs",
-    "log_filename": "sachmis.log",
-    "log_level": "DEBUG",
+    "log_filename": "sstcore.log",
+    "log_level": "INFO",
     "retention": "1 week",
     "rotation": "5 MB"
   },
-  "last_updated": "2026-06-17T23:51:30.856700Z",
+  "last_updated": "2026-11-30T06:20:12.809092Z",
   "updates": [
-    "2026-06-16T15:48:47.012574Z",
-    "2026-06-16T15:48:54.792094Z",
-    "2026-06-17T09:25:15.555277Z",
-    "2026-06-17T17:28:48.863586Z",
-    "2026-06-17T17:32:26.257571Z",
-    "2026-06-17T17:33:49.199481Z",
-    "2026-06-17T17:34:48.161722Z",
-    "2026-06-17T17:36:28.466314Z",
-    "2026-06-17T17:36:48.712153Z",
-    "2026-06-17T23:51:30.856700Z"
+    "2026-11-30T06:20:12.809092Z"
   ],
   "update_maxlen": 79
 }

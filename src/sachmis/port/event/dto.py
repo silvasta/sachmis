@@ -1,16 +1,13 @@
-# sachmis.contract.events (or wherever DataEvent is defined)
+"""
+Define the Bus Data
+
+.
+"""
+
 from dataclasses import dataclass
-from enum import StrEnum
 
-from ..data.arboreal import Tree
-from ..data.conversation import Response
-
-
-class SachmisEvent(StrEnum):
-    """Centralized Event Names for Sachmis Core-to-Data routing"""
-
-    RESPONSE_RECEIVED = "sachmis.response_received"
-    TREE_EXTRACTION_REQUESTED = "sachmis.tree_extraction_requested"
+from ...data.arboreal import Tree  # WARN:
+from ...data.conversation import Response  # WARN:
 
 
 @dataclass(frozen=True, slots=True)
