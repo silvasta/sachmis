@@ -1,7 +1,13 @@
-from sstcore.exceptions import SstError
+"""
+Define the Shape of the Exceptions
+
+.
+"""
+
+from sstcore.error import SstCoreError
 
 
-class SachmisError(SstError):
+class SachmisError(SstCoreError):
     """Root of all Custom Project Errors"""
 
 

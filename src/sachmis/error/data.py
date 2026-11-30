@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import networkx as nx
-from sstcore.utils import ColorBox
+from sstcore.brick.color.box import Colors
 
 from .base import ArborealError, ConversationError, DataOperationError
 
@@ -10,7 +10,7 @@ from .base import ArborealError, ConversationError, DataOperationError
 ### Transfer and Operation
 ### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
 
-c: ColorBox = ColorBox.bold()
+c = Colors()
 
 
 # TODO: figure out if handling here or in task
