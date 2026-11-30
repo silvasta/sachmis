@@ -1,13 +1,19 @@
+"""
+Map the raw strings back to the nested Enums
+
+.
+"""
+
 from loguru import logger
 
-from ..config.models import DummyFamily, Geminis, Groks, ModelFamily
+from ..port.model import DummyModel, Gemini, Grok, Model
 
 # MOVE: as function of config.model?
-# TODO: decide when final ModelFamily setup is clear
+# TODO: decide when final Model setup is clear
 
 
-def model_from_unique(model_unique: str) -> ModelFamily | None:
-    """Transform model unique str back to ModelFamily Enum"""
+def model_from_unique(model_unique: str) -> Model | None:
+    """Transform model unique str back to Model Enum"""
 
     try:
         if len(parts := model_unique.split("-")) != 2:
@@ -22,17 +28,17 @@ def model_from_unique(model_unique: str) -> ModelFamily | None:
 
     match family:
         case "x":
-            target_enum: type[ModelFamily] = Groks
+            target_enum: type[Model] = Grok
         case "g":
-            target_enum: type[ModelFamily] = Geminis
+            target_enum: type[Model] = Gemini
         case "d":
-            target_enum: type[ModelFamily] = DummyFamily
+            target_enum: type[Model] = DummyModel
         case _:
-            logger.error("ModelFamily can't be identified by input {family=}")
+            logger.error("Model can't be identified by input {family=}")
             return None
 
     try:
-        model: ModelFamily = target_enum(model_name)
+        model: Model = target_enum(model_name)
 
     except ValueError:
         logger.error(f"{model_name=} is no member of {target_enum.__name__}")
@@ -41,7 +47,7 @@ def model_from_unique(model_unique: str) -> ModelFamily | None:
     return model
 
 
-def parse_raw_models(raw_models: list[str]) -> list[ModelFamily]:
+def parse_raw_models(raw_models: list[str]) -> list[Model]:
     """Parse all models, ignore raw_models that fail parsing"""
 
     return [
@@ -60,5 +66,5 @@ if __name__ == "__main__":
         "g-g3",
     ]
     for test in tests:
-        result: ModelFamily | None = model_from_unique(test)
+        result: Model | None = model_from_unique(test)
         print(result)

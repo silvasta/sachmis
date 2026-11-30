@@ -6,93 +6,51 @@ Model Definition per Company (Provider)
 """
 
 __all__: list[str] = [
-    "Provider",
-    "ModelBase",
+    "Model",
 ]
 
 
-from enum import Enum, StrEnum, auto
+from collections.abc import Mapping
+from enum import Enum
+from typing import Any
 
 from sstcore.brick.color.box import Colors
-from sstcore.port.solid import BaseEnum, SstEnumMeta
+from sstcore.port.solid import EnumField, SstEnumMeta
+
+from ._pricing import CostBreakdown, ModelData
+from ._provider import Provider
 
 c = Colors()
-
-
-class Provider(StrEnum):
-    XAI = auto()
-    GOOGLE = auto()
-    #
-    DUMMY = auto()
-
-    @property
-    def unique(self) -> str:
-        """Single identification Char"""
-        match self:
-            case self.XAI:
-                return "x"
-            case self.GOOGLE:
-                return "g"
-            case self.DUMMY:
-                return "d"
-
-    def __str__(self) -> str:
-        match self:
-            case self.XAI:
-                return "xAI"
-            case self.GOOGLE:
-                return "Google"
-            case self.DUMMY:
-                return "DummY"
-
-    def __repr__(self) -> str:
-        return f"{type(self).__name__}[{self.unique}::{self}]"
-
-    def __rich__(self) -> str:
-        """Colorize the words for a perfect Panel Title"""
-        match self:  # CHECK: split by _color, __rich__ plus others?
-            case self.XAI:
-                _c = c.yellow
-            case self.GOOGLE:
-                _c = c.green
-            case self.DUMMY:
-                _c = c.purple
-        return f"{_c(type(self).__name__)}[{c.a(self.unique)}::{_c(self)}]"
 
 
 class Model(Enum, metaclass=SstEnumMeta):
     """Define general properties for models of all providers"""
 
-    #  LINE: -- Fill -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+    data = EnumField[ModelData]()
 
-    # TODO: Forward-Declared Dependency on Usage!
-    # - plus other attributes, forward or regular declared
-
-    @property
-    def api_name(self) -> str:
-        """Full name that is used for API call"""
-        raise NotImplementedError
+    def usage_cost(
+        self, usage: Mapping[str, Any], *, batch: bool = False
+    ) -> CostBreakdown:
+        return self.provider.cost_calculator(usage, self.data, batch=batch)
 
     @property
     def provider(self) -> Provider:
-        """The company behind the Model series"""
         raise NotImplementedError
 
-    #  LINE: -- Properties -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+    @property
+    def api_name(self) -> str:
+        return self.data.model_name
+
+    @property
+    def context_window(self) -> int:
+        return self.data.window
 
     def __str__(self) -> str:
         """Unique bidirectional identifier for single model"""
-        # replace target for Uploader, unique, even more...
         return f"{self.provider.unique}-{self.name.lower()}"
 
     def __repr__(self) -> str:
-        """Unique bidirectional identifier for single model"""
         return f"{type(self).__name__}[{self}::{self.name}]"
 
-    #  LINE: -- TODO -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-    @property
-    def cli(self) -> str:
-        # TASK:  make __rich__ out of this!
-        """Colorized for Console output"""
+    def __rich__(self) -> str:  # LATER: improve
         return f"{type(self).__name__}.{c.purple(self.name)}"

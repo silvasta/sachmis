@@ -8,7 +8,11 @@ __all__: list[str] = [
     "DummyModel",
 ]
 
+from sstcore.port.modulepath import ModulePath
+from sstcore.port.solid import EnumField
+
 from ._base import Model, Provider
+from ._pricing import ModelData
 
 
 class DummyModel(Model):
@@ -20,10 +24,6 @@ class DummyModel(Model):
     def provider(self) -> Provider:
         return Provider.DUMMY
 
-    @property
-    def api_name(self) -> str:
-        return {
-            DummyModel.D1: "d1-pro",
-            DummyModel.D2: "d1-flash",
-            DummyModel.F34: "F34-flash",
-        }[self]
+    data = EnumField[ModelData].imports(
+        path=ModulePath.parse("sachmis.util._cost:load_dummy"),
+    )
