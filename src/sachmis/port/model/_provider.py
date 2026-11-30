@@ -13,10 +13,7 @@ from enum import Enum, auto
 
 from sstcore.brick.color.box import Colors
 from sstcore.port.color import Painter
-from sstcore.port.modulepath import ModulePath
-from sstcore.port.solid import EnumError, EnumField, SstEnumMeta
-
-from ._pricing import CostCalculator
+from sstcore.port.solid import EnumError, SstEnumMeta
 
 c = Colors()
 
@@ -24,13 +21,12 @@ c = Colors()
 class Provider(Enum, metaclass=SstEnumMeta):
     XAI = auto()
     GOOGLE = auto()
-    #
     DUMMY = auto()
 
-    cost_calculator = EnumField[CostCalculator].imports(
-        path=ModulePath.parse("sachmis.util._cost:PROVIDER_CALCULATORS"),
-        call_it=False,
-    )
+    # cost_calculator = EnumField[CostCalculating].imports(
+    #     path=ModulePath.parse("sachmis.util._cost:PROVIDER_CALCULATORS"),
+    #     call_it=False,
+    # )
 
     @property
     def unique(self) -> str:
