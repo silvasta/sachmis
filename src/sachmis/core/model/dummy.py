@@ -58,7 +58,7 @@ class DummyModel(Model):
         """
 
     def _extract_response_id(self) -> str:
-        return config().timestamp
+        return config.timestamp
 
     def _extract_usage(self) -> dict | None:
         return {"cost": "a lot"}

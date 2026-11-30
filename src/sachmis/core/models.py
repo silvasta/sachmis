@@ -7,7 +7,7 @@ Provide Model Subsets with filtering and presets
 from loguru import logger
 
 from ..port.model import DummyModel, Gemini, Grok, Model
-from ..system.config.defaults import ModelToggle
+from ..system.config._defaults import ModelToggle
 
 __all__: list[str] = [
     # "",
