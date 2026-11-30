@@ -10,29 +10,34 @@ __all__: list[str] = [
 
 from collections.abc import Mapping
 from decimal import Decimal
-from typing import Any
+from typing import Any, Unpack
 
 from loguru import logger
 from sstcore.port.solid import EnumError
 
 from ..port.model import EvaluatedCost, ModelData, Provider
+from ..port.model._data import Eval
+from ..port.model._mixin import GrokMixin, GeminiMixin, DummyMixin
+from sstcore.port._types import Types as _T  # noqa:N814
+
+
+_MILLION = Decimal("1_000_000")
 
 
 class ModelCost(ModelData):
+    def evaluate(self, usage: _T.StrMap, **tkw: Unpack[Eval]) -> EvaluatedCost:
+        raise NotImplementedError(usage, tkw)
+
     def calculate(
-        self,
-        provider: Provider,
-        usage: Mapping[str, Any],
-        *,
-        batch: bool = False,
+        self, provider: Provider, usage: _T.StrMap, **tkw: Unpack[Eval]
     ) -> EvaluatedCost:
         match provider:
             case Provider.GOOGLE:
-                return self.from_gemini(usage, batch=batch)
+                return GeminiCost.evaluate(usage, **tkw)
             case Provider.XAI:
-                return self.from_xai(usage, batch=batch)
+                return GrokCost.evaluate(usage, **tkw)
             case Provider.DUMMY:
-                return self.from_dummy(usage, batch=batch)
+                return DummyCost.evaluate(usage, **tkw)
         raise EnumError(provider, "Failed Dispatch")
 
     def compute(
@@ -44,24 +49,21 @@ class ModelCost(ModelData):
         thinking: int = 0,
         batch: bool = False,
     ) -> EvaluatedCost:
-        mult: Decimal = self.batch_discount if batch else Decimal("1")
+        factor: Decimal = self.batch_discount if batch else Decimal("1")
         out: int = output + thinking
         return EvaluatedCost(
             input_tokens=uncached_input,
             cached_tokens=cached,
             output_tokens=output,
             thinking_tokens=thinking,
-            input_cost=(uncached_input * self.price_input / _MILLION) * mult,
-            cached_cost=(cached * self.price_cache / _MILLION) * mult,
-            output_cost=(out * self.price_output / _MILLION) * mult,
+            input_cost=(uncached_input * self.price_input / _MILLION) * factor,
+            cached_cost=(cached * self.price_cache / _MILLION) * factor,
+            output_cost=(out * self.price_output / _MILLION) * factor,
         )
 
-    def from_gemini(
-        self,
-        usage: Mapping[str, Any],
-        *,
-        batch: bool = False,
-    ) -> EvaluatedCost:
+
+class GeminiCost(ModelCost, GeminiMixin):
+    def evaluate(self, usage: _T.StrMap, **tkw: Unpack[Eval]) -> EvaluatedCost:
         prompt_total = int(usage.get("prompt_token_count") or 0)
         cached = int(usage.get("cached_content_token_count") or 0)
         tool_prompt = int(usage.get("tool_use_prompt_token_count") or 0)
@@ -73,45 +75,35 @@ class ModelCost(ModelData):
             cached=cached,
             output=candidates,
             thinking=thoughts,
-            batch=batch,
+            batch=tkw.get("batch"),  # WARN: default?
         )
 
-    def from_xai(
-        self,
-        usage: Mapping[str, Any],
-        *,
-        batch: bool = False,
-    ) -> EvaluatedCost:
-        if unknown := set(usage) - _XAI_KNOWN_KEYS:
-            logger.warning(
-                f"Unknown xAI usage keys (likely server tools): {unknown}"
-            )
+
+class GrokCost(ModelCost, GrokMixin):
+    KNOWN_KEYS: frozenset[str] = frozenset(
+        {
+            "totalTokens",
+            "promptTokens",
+            "promptTextTokens",
+            "cachedPromptTextTokens",
+            "completionTokens",
+            "reasoningTokens",
+        }
+    )
+
+    def evaluate(self, usage: _T.StrMap, **tkw: Unpack[Eval]) -> EvaluatedCost:
+        if miss := set(usage) - self.KNOWN_KEYS:
+            logger.warning(f"Unknown xAI Usage, (likely server tools): {miss}")
         return self.compute(
             uncached_input=int(usage.get("promptTextTokens") or 0),
             cached=int(usage.get("cachedPromptTextTokens") or 0),
             output=int(usage.get("completionTokens") or 0),
             thinking=int(usage.get("reasoningTokens") or 0),
-            batch=batch,
+            batch=tkw.get("batch"),  # WARN: default?
         )
 
-    def from_dummy(
-        self,
-        usage: Mapping[str, Any],
-        *,
-        batch: bool = False,
-    ) -> EvaluatedCost:
+
+class DummyCost(ModelCost, DummyMixin):
+    def evaluate(self, usage: _T.StrMap, **tkw: Unpack[Eval]) -> EvaluatedCost:
         _ = usage
-        return self.compute(batch=batch)
-
-
-_XAI_KNOWN_KEYS = frozenset(
-    {
-        "totalTokens",
-        "promptTokens",
-        "promptTextTokens",
-        "cachedPromptTextTokens",
-        "completionTokens",
-        "reasoningTokens",
-    }
-)
-_MILLION = Decimal("1_000_000")
+        return self.compute(batch=tkw.get("batch"))

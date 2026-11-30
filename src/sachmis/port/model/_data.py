@@ -12,7 +12,7 @@ __all__: list[str] = [
 
 from collections.abc import Mapping
 from decimal import Decimal
-from typing import Any, Protocol
+from typing import Any, Protocol, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -20,19 +20,18 @@ from ._provider import Provider
 from ._zero import OptionalDate
 
 
-class ModelData(BaseModel):
+class ModelData(
+    BaseModel, frozen=True, extra="ignore", str_strip_whitespace=True
+):
     """
     Validate and Hold Data of Provider Model Parameter
 
     - all prices in $ per Million Token
     """
 
-    model_config = ConfigDict(
-        frozen=True, extra="ignore", str_strip_whitespace=True
-    )
     model_unique: str = Field(min_length=1)
     model_name: str = Field(min_length=1)
-    window: int = Field(gt=0)
+    context_window: int = Field(gt=0)
     price_input: Decimal = Field(ge=0)
     price_output: Decimal = Field(ge=0)
     price_cache: Decimal = Field(ge=0)
@@ -46,7 +45,7 @@ class CostCalculating(Protocol):
     @property
     def model_name(self) -> str: ...
     @property
-    def window(self) -> int: ...
+    def context_window(self) -> int: ...
 
     def calculate(
         self,
@@ -55,6 +54,10 @@ class CostCalculating(Protocol):
         *,
         batch: bool = False,
     ) -> EvaluatedCost: ...
+
+
+class Eval(TypedDict):  # CHECK:
+    batch: bool
 
 
 class EvaluatedCost(BaseModel):

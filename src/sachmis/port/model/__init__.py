@@ -19,4 +19,4 @@ __all__: list[str] = [
 
 from ._data import CostCalculating, EvaluatedCost, ModelData, OptionalDate
 from ._provider import Provider
-from ._select import DummyModel, Gemini, Grok, Model
+from ._model import DummyModel, Gemini, Grok, Model

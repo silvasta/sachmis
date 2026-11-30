@@ -47,7 +47,7 @@ class Model(Enum, metaclass=SstEnumMeta):
 
     @property
     def context_window(self) -> int:
-        return self.data.window
+        return self.data.context_window
 
     def __str__(self) -> str:
         """Unique bidirectional identifier for single model"""

@@ -23,11 +23,6 @@ class Provider(Enum, metaclass=SstEnumMeta):
     GOOGLE = auto()
     DUMMY = auto()
 
-    # cost_calculator = EnumField[CostCalculating].imports(
-    #     path=ModulePath.parse("sachmis.util._cost:PROVIDER_CALCULATORS"),
-    #     call_it=False,
-    # )
-
     @property
     def unique(self) -> str:
         """Single identification Char"""
