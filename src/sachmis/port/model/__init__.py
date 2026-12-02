@@ -11,10 +11,10 @@ __all__: list[str] = [
     "Grok",
     "DummyModel",
     # mixin
-    "ModelMixin",
-    "GrokMixin",
-    "GeminiMixin",
-    "DummyMixin",
+    # "ModelMixin",
+    # "GrokMixin",
+    # "GeminiMixin",
+    # "DummyMixin",
     # data
     "ModelData",
     "OptionalDate",
@@ -30,6 +30,7 @@ from ._data import (
     ModelData,
     OptionalDate,
 )
-from ._mixin import DummyMixin, GeminiMixin, GrokMixin, ModelMixin
+
+# from ._mixin import DummyMixin, GeminiMixin, GrokMixin, ModelMixin
 from ._model import DummyModel, Gemini, Grok, Model
 from ._provider import Provider

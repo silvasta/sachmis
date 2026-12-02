@@ -17,13 +17,16 @@ from typing import Unpack as _U  # noqa: N814
 from loguru import logger
 from sstcore.port._types import Types as _T  # noqa:N814
 
+from ...forge.view import iret
+from ...port import _mixin
 from ...port import model as _pm
 from ...port.model import Eval
 
 MILLION = Decimal("1_000_000")
 
 
-class ModelCost(_pm.ModelData, _pm.ModelMixin):
+@iret.usage  # TASK: derive this from EvaluatedCost to view Usage
+class ModelCost(_pm.ModelData, _mixin.ModelMixin):
     """Evolve ModelData to an operating Tool"""
 
     def evaluate(self, usage: _T.StrMap, **tkw: _U[Eval]) -> _pm.EvaluatedCost:
@@ -52,7 +55,7 @@ class ModelCost(_pm.ModelData, _pm.ModelMixin):
         )
 
 
-class GeminiCost(ModelCost, _pm.GeminiMixin):
+class GeminiCost(ModelCost, _mixin.GeminiMixin):
     def evaluate(self, usage: _T.StrMap, **tkw: _U[Eval]) -> _pm.EvaluatedCost:
         prompt_total = int(usage.get("prompt_token_count") or 0)
         cached = int(usage.get("cached_content_token_count") or 0)
@@ -69,7 +72,7 @@ class GeminiCost(ModelCost, _pm.GeminiMixin):
         )
 
 
-class GrokCost(ModelCost, _pm.GrokMixin):
+class GrokCost(ModelCost, _mixin.GrokMixin):
     KNOWN_KEYS: frozenset[str] = frozenset(
         {
             "totalTokens",
@@ -93,7 +96,7 @@ class GrokCost(ModelCost, _pm.GrokMixin):
         )
 
 
-class DummyCost(ModelCost, _pm.DummyMixin):
+class DummyCost(ModelCost, _mixin.DummyMixin):
     def evaluate(self, usage: _T.StrMap, **tkw: _U[Eval]) -> _pm.EvaluatedCost:
         _ = usage
         return self.compute(batch=tkw.get("batch"))

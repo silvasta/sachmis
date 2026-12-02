@@ -20,13 +20,14 @@ from pydantic import ValidationError, model_validator
 from sstcore.port.empty import MayNot
 from sstcore.util.path import get_project_root
 
-from ...port.model import DummyMixin, GeminiMixin, GrokMixin, Model, ModelMixin
+from ...port import _mixin
+from ...port.model import Model
 from ._cost import DummyCost, GeminiCost, GrokCost, ModelCost
 
 CONFIG_DIR: Path = get_project_root() / "configs"  # PARAM:
 
 
-class ModelTable[M: ModelCost](ModelMixin):
+class ModelTable[M: ModelCost](_mixin.ModelMixin):
     filename: ClassVar[str]
     rows: tuple[M, ...]
 
@@ -80,15 +81,15 @@ class ModelTable[M: ModelCost](ModelMixin):
         }
 
 
-class GrokTable(ModelTable[GrokCost], GrokMixin):
+class GrokTable(ModelTable[GrokCost], _mixin.GrokMixin):
     filename: ClassVar[str] = "xai.csv"
 
 
-class GeminiTable(ModelTable[GeminiCost], GeminiMixin):
+class GeminiTable(ModelTable[GeminiCost], _mixin.GeminiMixin):
     filename: ClassVar[str] = "google.csv"
 
 
-class DummyTable(ModelTable[DummyCost], DummyMixin):
+class DummyTable(ModelTable[DummyCost], _mixin.DummyMixin):
     @classmethod
     def load_map(cls, filename: MayNot[str] = None) -> dict[Model, DummyCost]:
         _ = filename
