@@ -1,7 +1,7 @@
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from sstcore import System
 from sstcore.brick.color.box import Colors
@@ -20,9 +20,48 @@ from ..files.upload import RemoteState, UploadFile
 c: Colors = Colors()
 
 
-class FileUploader(
-    UploadViews, views.string.SimpleNameMixin, StatusViewMixin, ABC
+class _FileUploader(  # TEST:
+    UploadViews, views.string.SimpleNameMixin, StatusViewMixin
 ):
+    provider: ClassVar[Provider]
+    _registry: ClassVar[dict[Provider, type[FileUploader]]] = {}
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        # Only registers concrete branches that bind `provider` (skips intermediate bases)
+        if (provider := getattr(cls, "provider", None)) is not None:
+            _FileUploader._registry[provider] = cls
+
+    @classmethod
+    def for_provider(cls, provider: Provider) -> type[FileUploader]:
+        try:
+            return cls._registry[provider]
+        except KeyError as err:
+            raise LookupError(
+                f"No FileUploader registered for {provider}"
+            ) from err
+
+    # --- Optional override hooks (no ABC enforcement) ---
+    def _load_client(self) -> None:
+        raise NotImplementedError
+
+    def _fetch_all_files(self) -> list[Any]:
+        raise NotImplementedError
+
+    def _to_remote_state(self, online_file: Any) -> RemoteState:
+        raise NotImplementedError
+
+    def _upload(self, file: UploadFile) -> RemoteState:
+        raise NotImplementedError
+
+    def _remove(self, online_file: Any) -> bool:
+        raise NotImplementedError
+
+    def _raw_remote_id(self, online_file: Any) -> str:
+        raise NotImplementedError
+
+
+class FileUploader(UploadViews, views.string.SimpleNameMixin, StatusViewMixin):
     """Public functions for upload and template for remotes"""
 
     def __init__(self, system: System, local_dir: Path | None = None) -> None:
