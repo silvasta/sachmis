@@ -1,5 +1,5 @@
 """
-Model for Execution - The Purpose of the entire Pipeline
+Agent for Execution - The Purpose of the entire Pipeline
 
 The Base and the Controller of the Execution is in 'agent'
 
@@ -10,12 +10,11 @@ Gemini and Grok provide custom adapters for their APIs
 """
 
 __all__: list[str] = [
-    "Model",
-    "Grok",
-    "Gemini",
+    "Agent",
+    "GrokAgent",
+    "GeminiAgent",
     "launch",
 ]
-from . import launch
-from .agent import Model
-from .gemini import Gemini
-from .grok import Grok
+from ._agent import Agent
+from ._gemini import GeminiAgent
+from ._grok import GrokAgent

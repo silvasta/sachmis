@@ -1,14 +1,24 @@
+"""
+Test Dummy Model
+
+.
+"""
+
+__all__: list[str] = [
+    "DummyAgent",
+]
+
+
 from loguru import logger
 
-from sachmis.config.defaults import ModelParam
-
 from ...config import config
-from ...config.models import DummyFamily
-from .agent import Model
+from ...port.model import DummyModel
+from ...system.config._defaults import ModelParam
+from ._agent import Agent
 
 
-class DummyModel(Model):
-    model: DummyFamily
+class DummyAgent(Agent):
+    model: DummyModel
     param: ModelParam
 
     def _load_param(self, param: ModelParam | None):

@@ -1,39 +1,48 @@
-from abc import ABC, abstractmethod
+"""
+Execute the Task for the predefined Model
+
+-
+"""
+
+__all__: list[str] = [
+    "Agent",
+]
+
+
 from typing import Any
 
 from loguru import logger
 
-from ...config.defaults import ModelParam
-from ...config.models import ModelFamily
 from ...data.conversation import Prompt
-from ...utils.print import printer
+from ...port.model import Model
+from ...system.config._defaults import ModelParam
 from ..sprout import Sprout
 
 
-class Model(ABC):
-    """Framework + every execution will be done from method here"""
+class Agent:
+    """The Model Execution Engine"""
 
     _raw_response: Any | None = None
 
     def __init__(self, sprout: Sprout, param: ModelParam | None = None):
-        logger.debug(f"Loading {sprout.model.api_name}")
+        logger.debug(f"Loading {sprout.model.api_name}")  # TODO: emit
 
         self.sprout: Sprout = sprout
         self.param: ModelParam = self._load_param(param)
 
-        logger.debug(f"Model ({self.__class__.__name__}) connected with Data")
+        logger.debug(f"({type(self).__name__}) connected")  # TODO: emit
 
         self._load_client()
         self._prepare_chat()
 
-        logger.info(f"Model loaded: {self.__class__.__name__}")
+        logger.info(f"Model loaded: {type(self).__name__}")  # TODO: emit
 
     @property
-    def model(self) -> ModelFamily:
+    def model(self) -> Model:  # CHECK: why from sprout??
         return self.sprout.model
 
     @property
-    def has_previous_id(self) -> bool:
+    def has_previous_id(self) -> bool:  # CHECK:
         """Look at Sprout and find previous Response ID"""
         return self.sprout.previous_remote_id is not None
 
@@ -42,17 +51,17 @@ class Model(ABC):
         """Look at Sprout and find previous Response ID"""
         return self.sprout.prompt
 
-    @abstractmethod
     def _load_param(self, param: ModelParam | None) -> ModelParam:
         """Load defaults if param not set"""
+        raise NotImplementedError(param)
 
-    @abstractmethod
     def _load_client(self, *args, **kwargs):
         """Complete authentication and create Client object"""
+        raise NotImplementedError(args, kwargs)
 
-    @abstractmethod
     def _prepare_chat(self, *args, **kwargs):
         """Load chat with params defined per Model"""
+        raise NotImplementedError(args, kwargs)
 
     def assemble_prompt(self):
         logger.info("Start assembling prompt")
@@ -72,38 +81,27 @@ class Model(ABC):
         else:
             logger.debug("using no role")
 
-    @abstractmethod
-    def _attach_role(self, role: str):
-        pass
+    def _attach_role(self, role: str): ...
 
-    @abstractmethod
-    def _attach_prompt(self, prompt: str):
-        pass
+    def _attach_prompt(self, prompt: str): ...
 
-    @abstractmethod
-    def _attach_images(self):
-        pass
+    def _attach_images(self): ...
 
-    @abstractmethod
-    def _attach_files(self):
-        pass
+    def _attach_files(self): ...
 
     def fire(self):
         """Release prompt and process response"""
-        logger.info("Fire")
+        logger.info("Fire")  # TODO: emit
 
         self.get_response()
-        logger.info("Got response, start processing...")
+        logger.info("Got response, start processing...")  # TODO: emit
 
         self.process_response()
 
     def get_response(self):
-        printer.special(f"Start of Call: {self}")
         self._raw_response: Any = self._get_response()
 
-    @abstractmethod
-    def _get_response(self):
-        pass
+    def _get_response(self): ...
 
     def process_response(self):
         # raise
@@ -114,46 +112,38 @@ class Model(ABC):
         response_id: str = self._extract_response_id()
         content: str = self._extract_response_content()
 
-        printer.success(f"Response Content ({self.model.cli})")
-        printer.success(f"Response Content ({self.model.id_cli})")
-        printer.md(content)
+        # TODO: print something
+        # printer.success(f"Response Content ({self.model.cli})")
+        # printer.success(f"Response Content ({self.model.id_cli})")
+        # printer.md(content)
 
         # no raise
         usage: dict = self._extract_usage() or {}
 
         if not self._calculate_usage_cost(usage):
             # Print raw usage, _calculate_usage prints when not failed
-            printer(usage)
+            # printer(usage)
+            ...
 
         self.sprout.collect_response_data(
             content=content,
             remote_id=response_id,
             usage=usage,
         )
-        logger.info(f"Response Forwarded: {self.model.unique}")
+        logger.info(f"Response Forwarded: {self.model}")
 
-    @abstractmethod
     def _extract_full_response(self) -> str:
-        pass
+        raise NotImplementedError
 
-    @abstractmethod
     def _extract_response_content(self) -> str:
-        pass
+        raise NotImplementedError
 
-    @abstractmethod
     def _extract_response_id(self) -> str:
-        pass
+        raise NotImplementedError
 
-    @abstractmethod
     def _extract_usage(self) -> dict | None:
-        pass
+        raise NotImplementedError
 
-    @abstractmethod
     def _calculate_usage_cost(self, usage) -> bool:
         # TODO: ensure this prints calculate usage
-        pass
-
-    # LATER: new methods, e.g.
-    # - image receive
-    # - chains
-    # - MCP
+        raise NotImplementedError(usage)

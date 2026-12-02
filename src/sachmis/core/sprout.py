@@ -3,10 +3,10 @@ from pathlib import Path
 from loguru import logger
 
 from ..config import config
-from ..config.models import ModelFamily
 from ..data import DataManager
 from ..data.conversation import Prompt, Response
 from ..data.conversation.fusion import SproutPackage
+from ..port.model import Model
 
 # NEXT:
 # NEXT:
@@ -21,7 +21,7 @@ class Sprout:
         # LATER: attach package and provide properties instead of attach all?
         self.next_response_id: str = package.next_response_id
         self.prompt: Prompt = package.prompt
-        self.model: ModelFamily = package.model
+        self.model: Model = package.model
         self.previous_remote_id: str | None = package.previous_remote_id
         self.previous_response_uuid: str | None = package.previous_response_id
         self.data: DataManager = data

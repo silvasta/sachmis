@@ -1,3 +1,9 @@
+"""
+Implement the Runtime Framework for GROK
+
+.
+"""
+
 from google.protobuf import json_format
 from loguru import logger
 from xai_sdk import Client
@@ -5,15 +11,15 @@ from xai_sdk.chat import Response, file, image, system, user
 from xai_sdk.sync.chat import Chat
 
 from ...config import config
-from ...config.defaults import GrokParam, ModelParam
-from ...config.models import Groks
 from ...data.files import XaiUploadState
-from ...exceptions import SachmisDataError
-from .agent import Model
+from ...error import SachmisDataError
+from ...port.model import Grok
+from ...system.config._defaults import GrokParam, ModelParam
+from ._agentt import Model
 
 
-class Grok(Model):
-    model: Groks
+class GrokAgent(Model):
+    model: Grok
     param: GrokParam
     client: Client
     chat: Chat
@@ -45,7 +51,7 @@ class Grok(Model):
             param |= {"previous_response_id": id}
             logger.info(f"{self.model} attaches previous response with: {id=}")
 
-        if self.model == Groks.G420M:
+        if self.model == Grok.G420M:
             param |= {"agent_count": self.param.n_agents}
 
         logger.debug(f"{param=}")
@@ -115,7 +121,7 @@ class Grok(Model):
         try:
             return json_format.MessageToDict(self._raw_response.usage)
         except Exception as e:
-            logger.error(f"Usage {self.model.unique}:\n{e}")
+            logger.error(f"Usage {self.model}:\n{e}")
             return None
 
     def _calculate_usage_cost(self, usage: dict) -> bool:
@@ -124,5 +130,5 @@ class Grok(Model):
             self.model.usage_cost(token_usage=usage)
             return True
         except Exception as e:
-            logger.error(f"Usage calculation {self.model.unique}: {e}")
+            logger.error(f"Usage calculation {self.model}: {e}")
             return False

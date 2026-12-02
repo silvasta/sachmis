@@ -1,36 +1,54 @@
+"""
+Combine the Core of the Sachmis Core
+
+- prepare full execution
+
+"""
+
+from sachmis.port.event.name import LaunchEvent
+
+__all__: list[str] = [
+    "Fire",
+    "load_model",
+]
+
+
 from collections import deque
 from contextlib import AbstractContextManager, ExitStack
 from typing import Self
 
 from loguru import logger
+from sstcore.port.event.emit import BoundLog, LogEmit
 
-from ..config.defaults import ModelParam
-from ..config.models import DummyFamily, Geminis, Groks, ModelFamily
 from ..data import DataManager
 from ..data.conversation import SelectedSproutDTO
 from ..data.conversation.fusion import SproutPackage
+from ..port.model import DummyModel, Gemini, Grok, Model
+from ..system import SachmisSystem
+from ..system.config._defaults import ModelParam
+from . import launch
+from .agent import Agent, GeminiAgent, GrokAgent
+from .agent._dummy import DummyAgent
 from .context import ForestExtractor, TreeExtractor
-from .model import Gemini, Grok, Model, launch
-from .model.dummy import DummyModel
 from .sprout import Sprout
 
 
-def load_model(sprout: Sprout, param: ModelParam | None = None) -> Model:
-    """Create Execution Model from Enum Family Model"""
+def load_model(sprout: Sprout, param: ModelParam | None = None) -> Agent:
+    """Create Execution Agent from Enum Family Agent"""
 
-    model: ModelFamily = sprout.model
-    logger.debug(f"Dispatching {model=} with {param=}")
+    model: Model = sprout.model
+    logger.debug(f"Dispatching {model=} with {param=}")  # TODO: emit or remove?
 
-    if isinstance(model, Groks):
-        sprout.data.uploader.prepare(target=model.target)
-        return Grok(sprout, param)
+    if isinstance(model, Grok):
+        sprout.data.uploader.prepare(target=f"{model}")
+        return GrokAgent(sprout, param)
 
-    if isinstance(model, Geminis):
-        sprout.data.uploader.prepare(target=model.target)
-        return Gemini(sprout, param)
+    if isinstance(model, Gemini):
+        sprout.data.uploader.prepare(target=f"{model}")
+        return GeminiAgent(sprout, param)
 
-    if isinstance(model, DummyFamily):
-        return DummyModel(sprout, param)
+    if isinstance(model, DummyModel):
+        return DummyAgent(sprout, param)
 
     raise ValueError(f"Unknown {model=}")
 
@@ -38,36 +56,43 @@ def load_model(sprout: Sprout, param: ModelParam | None = None) -> Model:
 class Fire(AbstractContextManager):
     """Lead the CLI execution of the fire command"""
 
-    def __init__(self):
+    def __init__(self, system: SachmisSystem):
+        self.system: SachmisSystem = system
+        self.log: LogEmit[BoundLog] = system.emitter.make(
+            event=LaunchEvent.CAP_READY,  # TODO: better event names...
+            sender="Fire",
+        )
         self.stack: ExitStack[bool | None] = ExitStack()
-        self.agents: list[Model] = []
+        self.agents: list[Agent] = []
 
     def __enter__(self) -> Self:
-        self.data: DataManager = self.stack.enter_context(DataManager())
+        self.data: DataManager = self.stack.enter_context(
+            DataManager(self.system)
+        )
         self.forest: ForestExtractor = self.stack.enter_context(
             ForestExtractor(self.data)
         )
-        logger.info("ForestExtractor: Stacked to Context")
+        self.log.info("ForestExtractor: Stacked to Context")
 
         self.tree: TreeExtractor = self.stack.enter_context(
             TreeExtractor(data=self.data)
         )
-        logger.info("TreeExtractor: Stacked to Context")
+        self.log.info("TreeExtractor: Stacked to Context")
 
-        logger.success("capstone.Fire session is ready")
+        self.log.success("capstone.Fire session is ready")
         return self
 
-    def load_models(self, models: list[SelectedSproutDTO]) -> list[Model]:
-        logger.info(f"Start of loading: {models=}")
+    def load_models(self, models: list[SelectedSproutDTO]) -> list[Agent]:
+        self.log.info(f"Start of loading: {models=}")
 
-        self.agents: list[Model] = []
+        self.agents: list[Agent] = []
 
         for model in models:
             package: SproutPackage = self.data.handler.prepare_package(model)
             sprout = Sprout(package, self.data)
             self.agents.append(load_model(sprout))
 
-        logger.info(f"Loaded: {self.agents=}")
+        self.log.info(f"Loaded: {self.agents=}")
 
         return self.agents
 
@@ -87,5 +112,5 @@ class Fire(AbstractContextManager):
                 stack = f"{len(self.stack._exit_callbacks)} Stacks"
         else:
             stack = "Exitstack"  # TODO: is this empty? name it like that
-        models = f"{len(self.agents)} loaded Models"
+        models = f"{len(self.agents)} loaded Agents"
         return f"{name} with {stack} and {models}"

@@ -1,8 +1,7 @@
 from contextlib import AbstractContextManager
 
 from loguru import logger
-
-from sachmis.utils import printer
+from sstcore import printer
 
 from ...config import config
 from ...data import DataManager

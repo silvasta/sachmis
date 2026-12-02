@@ -1,21 +1,29 @@
+"""
+Implement the Runtime Framework for GEMINI
+
+.
+"""
+
+from typing import Any
+
 from google.genai import Client, types
 from google.genai.types import GenerateContentResponse
 from loguru import logger
 
 from ...config import config
-from ...config.defaults import GeminiParam, ModelParam
-from ...config.models import Geminis
 from ...data.files import GoogleUploadState
-from ...exceptions import SachmisDataError
-from ...utils.print import printer
-from .agent import Model
+from ...error import SachmisDataError
+from ...port.model import Gemini
+from ...system.config._defaults import GeminiParam, ModelParam
+from ._agent import Agent
 
 
-class Gemini(Model):
-    model: Geminis
+class GeminiAgent(Agent):
+    model: Gemini
     param: GeminiParam
     client: Client
     _raw_response: GenerateContentResponse
+    printer: Any  # FIX:
 
     def _load_param(self, param: ModelParam | None) -> GeminiParam:
         """Load defaults if param not set"""
@@ -88,12 +96,10 @@ class Gemini(Model):
                 logger.warning(f"Failed: {upload_file=}")
 
     def _get_response(self):
-        response: GenerateContentResponse = (
-            self.client.models.generate_content(
-                model=self.model.api_name,
-                contents=self.contents,
-                config=types.GenerateContentConfig(**self.content_config),
-            )
+        response: GenerateContentResponse = self.client.models.generate_content(
+            model=self.model.api_name,
+            contents=self.contents,
+            config=types.GenerateContentConfig(**self.content_config),
         )
         return response
 
@@ -128,6 +134,6 @@ class Gemini(Model):
             logger.error(f"Usage {self.model.unique}:\n{e}")
 
     def _calculate_usage_cost(self, usage: dict) -> bool:
-        printer("NotImplemented! Usage calculation for Gemini")
+        self.printer("NotImplemented! Usage calculation for Gemini")
         _usage = usage
         return False
