@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Self
 
 from pydantic import Field
-from sstcore.data.files import FileRegistry, SstFile
+from sstcore.data.files import SstFile, SstFiles
 
 from ...error import SachmisDataError
 
@@ -25,8 +25,6 @@ class Role(SstFile):
     path: Path
     content: str
     rating: float = Field(default=5, ge=0, le=10)
-
-    # REFACTOR: check with sstcore.files.sstmodel
 
     @classmethod
     def load(cls, path: Path) -> Self:
@@ -45,7 +43,7 @@ class Role(SstFile):
 
     @classmethod
     def read(cls, path: Path) -> Self:
-        return cls(path=path, local_path=path, content=path.read_text())
+        return cls(path=path, content=path.read_text())
 
     def write(self, txt_path: Path | None = None):
         self.txt_file(txt_path).write_text(self.content)
@@ -56,7 +54,7 @@ class Role(SstFile):
         return self.path.with_suffix(".txt")
 
 
-class RoleRegistry(FileRegistry[Role]):
+class RoleRegistry(SstFiles[Role]):
     """Registry specifically for Roles"""
 
     def _create_local_file(self, path: Path) -> Role:

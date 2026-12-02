@@ -22,11 +22,10 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field
 from sstcore.brick.color.box import Colors
-from sstcore.data.files import FileRegistry, SstFile
-from sstcore.utils.view.mixin.string import SimpleNameMixin
+from sstcore.data.files import SstFile, SstFiles
 
-from ...config.models.family import Provider
-from ...utils.views import StatusView
+from ...port.model import Provider
+from ...util.views import StatusView
 
 c = Colors()
 
@@ -35,7 +34,7 @@ type RemoteState = Annotated[
 ]
 
 
-class UploadState(SimpleNameMixin, BaseModel):
+class UploadState(BaseModel):
     last_upload: datetime = Field(default_factory=lambda: datetime.now(UTC))
     target: Provider
 
@@ -63,7 +62,7 @@ class UploadState(SimpleNameMixin, BaseModel):
         )
 
     def __rich__(self) -> str:
-        return f"{c.cyan(self.target)}:{c(self.remote_id, self.status.color)}"
+        return f"{c.azure(self.target)}:{c(self.remote_id, self.status.color)}"
 
     def __str__(self) -> str:
         return f"{self.target!r}:{self.remote_id}"
@@ -106,7 +105,7 @@ class UploadFile(SstFile):
     remote_states: dict[str, RemoteState] = Field(default_factory=dict)
 
     def attach_remote(self, state: RemoteState):
-        self.remote_states[state.target] = state
+        self.remote_states[state.target.unique] = state
         self.touch()
 
     def find_remote(self, target: str | Provider) -> RemoteState | None:
@@ -120,13 +119,9 @@ class UploadFile(SstFile):
             self.touch()
         return remote_state
 
-    def __rich__(self):
-        """Printer.ColorMixin will colorize the Path"""
-        return self.local_path
 
-
-class UploadRegistry(FileRegistry[UploadFile]):
+class UploadRegistry(SstFiles[UploadFile]):
     """Registry specifically for UploadFiles"""
 
-    def _create_local_file(self, local_path: Path) -> UploadFile:
-        return UploadFile(local_path=local_path)  # FIX: slug
+    def _create_local_file(self, local_path: Path, /) -> UploadFile:
+        return UploadFile(path=local_path)
