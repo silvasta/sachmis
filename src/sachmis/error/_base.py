@@ -4,6 +4,21 @@ Define the Structure of the Sachmis Exceptions
 -
 """
 
+__all__: list[str] = [
+    "SachmisError",
+    # Data
+    "SachmisDataError",
+    "DataOperationError",
+    "ConversationError",
+    "ArborealError",
+    # Task
+    "SachmisTaskError",
+    "ApiCallError",
+    # Launch
+    "SachmisLaunchError",
+]
+
+
 from sstcore.error import SstCoreError
 
 
@@ -17,7 +32,6 @@ class SachmisError(SstCoreError):
 
 
 class SachmisDataError(SachmisError):
-    # TODO: check if and what to attach, maybe just bundle catcher
     """Root of all Data Level Errors"""
 
 
@@ -42,14 +56,13 @@ class ConversationError(SachmisDataError):
 
 
 class SachmisTaskError(SachmisError):
-    # TODO: check if and what to attach, maybe just bundle catcher
     """Observe Status of Task Execution"""
 
 
 ### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
 
 
-class ApiCallError(SachmisTaskError):  # TASK:
+class ApiCallError(SachmisTaskError):
     """Gather all information, ID, Time, Retry..."""
 
 
@@ -59,5 +72,4 @@ class ApiCallError(SachmisTaskError):  # TASK:
 
 
 class SachmisLaunchError(SachmisError):
-    # TODO: check if and what to attach, maybe just bundle catcher
     """Observe Problems that happens before and around Execution"""
