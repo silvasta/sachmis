@@ -32,7 +32,8 @@ class ConversationGuard(StrEnum):
 class Conversation(BaseModel):
     """Prepare Base for all Prompts and Responses"""
 
-    unique_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    # AI_QUESTION: why using str or UUID?
+    unique_id: uuid.UUID = Field(default_factory=lambda: uuid.uuid4())
 
     topic: str
     guard: ConversationGuard = ConversationGuard.INVALID
@@ -43,18 +44,16 @@ class Conversation(BaseModel):
     def content(self):
         return self._prepare_content()
 
-    def _prepare_content(self) -> str:
-        raise NotImplementedError
-
     @property
     def stem_args(self) -> tuple:
         return self._stem_args()
 
-    def _stem_args(self):
-        raise NotImplementedError
-
+    @property
     def arbo_location(self) -> str:
         return f"Tree[{self.tree_id}] Sprout[{self.sprout_id}]"
 
-    def __str__(self) -> str:
-        return f"{type(self).__name__}_{self.sprout_id} - {self.topic}"
+    def _prepare_content(self) -> str:
+        raise NotImplementedError
+
+    def _stem_args(self):
+        raise NotImplementedError

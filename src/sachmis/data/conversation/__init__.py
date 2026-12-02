@@ -12,6 +12,6 @@ __all__: list[str] = [
     "Response",
 ]
 
-from .base import Conversation
-from .prompt import Prompt
-from .response import Response
+from ._base import Conversation
+from ._prompt import Prompt
+from ._response import Response

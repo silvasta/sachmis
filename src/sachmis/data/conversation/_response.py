@@ -10,20 +10,18 @@ __all__: list[str] = [
 ]
 
 from pydantic import Field
-from sstcore.port.event.dto import (
-    CliDTO,
-    MarkdownDTO,
-    PanelDTO,
-    TableDTO,
-)
 
-from .base import Conversation
+from ...forge.view import iret
+from ._base import Conversation
 
 
+@iret.response
 class Response(Conversation):
     model: str
     remote_id: str
     previous_response_id: str | None
+
+    # TASK: use EvaluatedCost or some other parts from there
     usage: dict = Field(default_factory=dict)
 
     def _prepare_content(self):
@@ -31,12 +29,3 @@ class Response(Conversation):
 
     def _stem_args(self) -> tuple:
         return (self.sprout_id, self.model, self.topic)
-
-    def __cli__(self) -> CliDTO:
-        return GroupDTO(
-            items=[
-                PanelDTO(text=str(self), title=self.arbo_location()),
-                MarkdownDTO(text=self.content),
-                TableDTO.from_col_dicts(cols=self.usage),
-            ],
-        )
