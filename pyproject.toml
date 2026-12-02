@@ -33,7 +33,7 @@ silvasta = { path = "/home/silvan/Code/sstcore/latest", editable = true }
 sachmis = "sachmis.__main__:main"
 
 [build-system]
-requires = ["uv_build>=0.11.16,<0.12.0"]
+requires = ["uv_build>=0.12.0,<0.13.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
@@ -48,19 +48,57 @@ pythonpath = ["src"]
 
 [tool.ty.src]
 include = ["src"]
-exclude = ["src/sachmis/core/retry"]
+exclude = [
+  # Match rules: ignore ____* in outer branch, ignore ___* in core branch
+  "**/____*",
+  "**/___*",
+]
 
 [tool.ruff]
-line-length = 79
+line-length = 80
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
 [tool.ruff.lint]
 select = [
-  "E",  # E: pycodestyle errors
-  "F",  # F: Pyflakes
-  "I",  # I: isort (import sorting)
-  "UP", # UP: pyupgrade (modernize syntax)
-  "B",  # B: flake8-bugbear (finds likely bugs)
-  "N",  # N: pep8-naming
+  "B",  # flake8-bugbear
+  "D",  # docstrings
+  "E",  # pycodestyle errors
+  "F",  # Pyflakes
+  "I",  # isort
+  "N",  # pep8-naming
+  "UP", # pyupgrade
 ]
+
 ignore = [
-  "E501", # Ignore long lines: only format, not error on them
+  "N999", # Disable invalid module name checks
+  "E501", # Line length
+  # --- The "Don't Force Me to Write Comments" Rules ---
+  "D104", # Missing docstring in public package
+  "D100", # Missing docstring in public module
+  "D101", # Missing docstring in public class
+  "D107", # Missing docstring in __init__
+  "D103", # Missing docstring in public function
+  "D102", # Missing docstring in public method
+  "D106", # Missing docstring in public nested class
+  "D105", # Missing docstring in magic method
+
+  # --- The "First Line is a Title" Rule ---
+  "D400", # First line must end with a period
+  "D415", # First line must end with a period, question mark, or exclamation point
+
+  # --- The "Multi-line is a Header with Body" Rule ---
+  "D212", # Multi-line docstring summary should start at the first line
+  # """
+  # TITLE
+  #
+  # BODY
+  # (empty line, prefered but drop if justified)
+  #"""
+  # ---
+
+  # --- Conflict Resolution (Mandatory for Ruff Formatter compatibility) ---
+  "D203", # One-blank-line-before-class (Conflicts with D211)
+  "D202", # No blank lines allowed after function docstring
 ]
