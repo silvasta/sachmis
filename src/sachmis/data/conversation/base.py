@@ -5,19 +5,14 @@ Provide shared attributes and namespace for Prompt and Response
 
 """
 
-from enum import StrEnum, auto
-
-from sstcore.utils.view.mixin.log import PydanticDataMixin
-
 __all__: list[str] = [
     "Conversation",
 ]
 
 import uuid
-from typing import Any
+from enum import StrEnum, auto
 
-from boltons.strutils import slugify
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field
 
 
 class ConversationGuard(StrEnum):
@@ -34,7 +29,7 @@ class ConversationGuard(StrEnum):
     INVALID = auto()
 
 
-class Conversation(PydanticDataMixin, BaseModel):
+class Conversation(BaseModel):
     """Prepare Base for all Prompts and Responses"""
 
     unique_id: str = Field(default_factory=lambda: str(uuid.uuid4()))

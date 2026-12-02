@@ -1,9 +1,7 @@
-from pydantic import BaseModel
-from sstcore.utils.view.mixin.log import PydanticDataMixin
-from sstcore.contract.cli import CliDTO, PanelDTO
-from dataclasses import dataclass
 import io
 
+from pydantic import BaseModel
+from sstcore.port.event.dto import CliDTO, PanelDTO
 
 # The Problem
 
@@ -24,7 +22,6 @@ import io
 #     emitter(event="DAG_PLOT_RENDER", sender="DataOperator", cli=plot_dto)
 
 
-@dataclass(kw_only=True)
 class PlotDTO(CliDTO):
     """Encapsulates image metadata and raw binary contents."""
 
@@ -33,7 +30,7 @@ class PlotDTO(CliDTO):
     caption: str | None = None
 
 
-class BipartiteDAG(PydanticDataMixin, BaseModel):
+class BipartiteDAG(BaseModel):
     # ... fields ...
 
     nodes: str

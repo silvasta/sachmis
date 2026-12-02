@@ -1,5 +1,3 @@
-from sachmis.exceptions import TreeGraphError
-
 __all__: list[str] = [
     "BipartiteDAG",
     "SproutNode",
@@ -13,10 +11,10 @@ from typing import Literal, Self
 
 import networkx as nx
 from pydantic import Field, PrivateAttr, model_validator
-from sstcore.contract.log import LogDTO
-from sstcore.utils.color import ColorBox
+from sstcore.brick.color.box import Colors
+from sstcore.port.event.dto import LogDTO
 
-from ...config.models import ModelFamily
+from ...error import TreeGraphError
 from ..conversation import Conversation, Prompt, Response
 from .base import BipartiteDAG
 from .elements import PromptNode, ResponseNode, SproutEdge, SproutNode
@@ -195,9 +193,7 @@ class SproutDAG(BipartiteDAG):
         ]
         return self._rebuild(nodes=sub_nodes, edges=sub_edges)
 
-    def attach_sprout(
-        self, parent_id: str, sprout_dag: SproutDAG
-    ) -> SproutDAG:
+    def attach_sprout(self, parent_id: str, sprout_dag: SproutDAG) -> SproutDAG:
         """Connect sub-DAG to this Graph and get unified SproutDAG"""
 
         if not self.find_node(parent_id):
@@ -317,9 +313,9 @@ class SproutDAG(BipartiteDAG):
         return f"{name}[{prompts}, {responses}]"
 
     def __rich__(self) -> str:
-        c: ColorBox = ColorBox.bold()
-        name: str = c.magenta(self.__class__.__name__)
-        prompts = f"{self.n_prompts} {c.cyan('Prompts')}"
+        c: Colors = Colors()
+        name: str = c.purple(self.__class__.__name__)
+        prompts = f"{self.n_prompts} {c.azure('Prompts')}"
         responses = f"{self.n_responses} {c.r('Responses')}"
         return c.white(f"{name}[{prompts}, {responses}]")
 

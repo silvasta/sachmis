@@ -21,22 +21,21 @@ from pathlib import Path
 from typing import Annotated
 
 from pydantic import BaseModel, Field
-from sstcore.data import FileRegistry, SstFile
-from sstcore.utils import ColorBox
-from sstcore.utils.view.mixin.log import PydanticDataMixin
+from sstcore.brick.color.box import Colors
+from sstcore.data.files import FileRegistry, SstFile
 from sstcore.utils.view.mixin.string import SimpleNameMixin
 
 from ...config.models.family import Provider
 from ...utils.views import StatusView
 
-c = ColorBox()
+c = Colors()
 
 type RemoteState = Annotated[
     XaiUploadState | GoogleUploadState, Field(discriminator="target")
 ]
 
 
-class UploadState(SimpleNameMixin, PydanticDataMixin, BaseModel):
+class UploadState(SimpleNameMixin, BaseModel):
     last_upload: datetime = Field(default_factory=lambda: datetime.now(UTC))
     target: Provider
 

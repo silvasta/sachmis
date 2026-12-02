@@ -23,6 +23,9 @@ from ._provider import Provider
 class FrozenMixin(BaseModel, frozen=True): ...
 
 
+# TASK: check non-BaseModel!!!
+
+
 class ModelMixin(BaseModel, frozen=True):
     provider: Provider = Provider.DUMMY
     model_enum: ClassVar[type[Model]]

@@ -1,9 +1,9 @@
 import uuid
 
 from loguru import logger
-from sstcore.utils.color import ColorBox
+from sstcore.brick.color.box import Colors
 
-from ...exceptions import SachmisDataError
+from ...error import SachmisDataError
 from ..arboreal import ArborealTracker, Tree
 from ..conversation import Prompt, Response
 from ..dag import ResponseNode, SproutDAG
@@ -185,7 +185,7 @@ class SproutOperator:
 
     @property
     def colorful(self) -> str:  # TODO: colorful as styled_name
-        c: ColorBox = ColorBox.bold()
+        c: Colors = Colors.bold()
         handler: str = c.red(type(self).__name__)
         tree_dag: str = c.green(self._tree_dag_name(color=True))
         internal_dag: str = c.green(self._internal_dag_name(color=True))

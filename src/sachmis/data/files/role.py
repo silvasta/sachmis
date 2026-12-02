@@ -16,9 +16,9 @@ from pathlib import Path
 from typing import Self
 
 from pydantic import Field
-from sstcore.data import FileRegistry, SstFile
+from sstcore.data.files import FileRegistry, SstFile
 
-from ...exceptions import SachmisDataError
+from ...error import SachmisDataError
 
 
 class Role(SstFile):

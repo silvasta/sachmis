@@ -1,45 +1,50 @@
 from pathlib import Path
 
 from loguru import logger
-from sstcore.data import SstFile, SstFileRegistry
-from sstcore.utils import PathFilter
+from sstcore.data.files import SstFile, SstFiles
+from sstcore.system.boot import SystemMixin
+from sstcore.util.filter import PathFilter
 
-from ...config import config
-from ...exceptions import DataRuntimeError
+from sachmis.port.event.name import DataEvent
+from sachmis.system import SachmisConfig, SachmisSystem
+
+from ...error import DataRaiser
 from ..files import Role, RoleRegistry, UploadFile, UploadRegistry
 
 
-class CampManager:
+class CampManager(SystemMixin[SachmisConfig]):
     """Manage local utilities that are not covered by the Forest"""
 
     roles: RoleRegistry
     files: UploadRegistry
-    images: SstFileRegistry
+    images: SstFiles
 
     def __init__(
         self,
+        system: SachmisSystem,
         roles: RoleRegistry | None = None,
         files: UploadRegistry | None = None,
-        images: SstFileRegistry | None = None,
+        images: SstFiles | None = None,
     ):
+        super().__init__(system, DataEvent.TRACE)  # TODO: EventName
 
         # Files Setup
         self.files = files or UploadRegistry(
-            local_root=Path(config().paths.file_dir)
+            local_root=Path(self.config.paths.file_dir())
         )
         if not hasattr(self.files, "scanner") or self.files.scanner is None:
             self.files.setup_scanner(PathFilter())
 
         # Images Setup
-        self.images = images or SstFileRegistry(
-            local_root=Path(config().paths.image_dir)
+        self.images = images or SstFiles(
+            root_dir=Path(self.config.paths.image_dir())
         )
         if not hasattr(self.images, "scanner") or self.images.scanner is None:
             self.images.setup_scanner(PathFilter())
 
         # Roles Setup
         self.roles = roles or RoleRegistry(
-            local_root=Path(config().paths.camp_role_dir)
+            local_root=Path(self.config.paths.camp_role_dir())
         )
         if not hasattr(self.roles, "scanner") or self.roles.scanner is None:
             self.roles.setup_scanner(PathFilter())
@@ -58,9 +63,9 @@ class CampManager:
         new_files: list[UploadFile] = (
             self.files.attach_new_files_from_local_folder()
         )
-        printer.lines_with_len(  # MOVE: to CLI
+        self.print.lines.len(  # MOVE: to CLI
             name="New Files",
-            lines=[file.description for file in new_files],
+            lines=[f"{file}" for file in new_files],  # TODO: file.__str__
         )
         logger.error("Move to CLI!!!!")
 
@@ -95,13 +100,13 @@ class CampManager:
         if files:  # Mirror = copy for CLI provided links
             prepared_files.extend(self.files.mirror_from_path(source=files))
 
-        local_files: Path = config().paths.local_file_dir
+        local_files: Path = self.config.paths.local_file_dir
 
         if local_files.exists():
             prepared_files.extend(self.files.absorb_from_path(local_files))
 
         for file in prepared_files:
             if not file.confirm_local_status(self.files.local_root):
-                raise DataRuntimeError(f"Failed to Import {file=}")
+                raise DataRaiser.runtime(f"Failed to Import {file=}")
 
         return prepared_files

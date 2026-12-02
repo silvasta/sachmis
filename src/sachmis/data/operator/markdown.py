@@ -3,16 +3,16 @@ from pathlib import Path
 
 from loguru import logger
 from sstcore import PathGuard, System
-from sstcore.contract.event import EventName
-from sstcore.data import SstFile
-from sstcore.system.emit import ViewEmitter
-from sstcore.utils.color import ColorBox
+from sstcore.brick.color.box import Colors
+from sstcore.data.files import SstFile
+from sstcore.port.event.name import EventName
+from sstcore.system.event.emit import ViewEmitter
 
-from ...config import SachmisConfig
-from ...config.models import uniques as model_uniques
-from ...exceptions import SachmisDataError
-from ...system.event1 import DataEvent
-from ...utils import model_from_unique
+from ....models import uniques as model_uniques
+from ...error import SachmisDataError
+from ...port.event.name import DataEvent
+from ...system.config import SachmisConfig
+from ...util import model_from_unique
 from ..conversation import Prompt, Response
 from ..files import MarkdownRegistry
 
@@ -125,7 +125,7 @@ class MarkdownOperator:
             self._check_cwd_and_tasks()
             self.rotate_prompt(response.sprout_id, response.topic)
 
-        response_file: Path = config().paths.response_file(
+        response_file: Path = ().paths.response_file(
             self.write_dir, response.sprout_id, response.model, response.topic
         )
         logger.info(response_file)
@@ -134,7 +134,7 @@ class MarkdownOperator:
 
     def _check_cwd_and_tasks(self):
 
-        if config().paths.cwd_in_top_dir:
+        if ().paths.cwd_in_top_dir:
             self.status: Status = Status.ROOT
             self.action_init()
             return
@@ -155,7 +155,7 @@ class MarkdownOperator:
 
     def rotate_prompt(self, sprout_id: int, topic: str):
         # TODO: self.topic or topic? drop at least 1
-        prompt_path: Path = config().paths.prompt_file(
+        prompt_path: Path = ().paths.prompt_file(
             self.write_dir, sprout_id, topic
         )
         PathGuard.rotate(
@@ -169,7 +169,7 @@ class MarkdownOperator:
         """Setup new tree dir"""
         printer.header(f"Start of Init: {self.status}", frame="purple")
 
-        tree_stem: str = config().names.tree_stem(
+        tree_stem: str = ().names.tree_stem(
             self.response.tree_id, self.response.topic
         )
         printer(tree_stem)
@@ -186,7 +186,7 @@ class MarkdownOperator:
         """Make new subfolder and copy existing prompt/response"""
         printer.header(f"Start of Dig: {self.status}", frame="purple")
 
-        previous_stem = config().names.response_stem(
+        previous_stem = ().names.response_stem(
             self.response.sprout_id,
             self.response.model,
             self.response.topic,
@@ -227,12 +227,12 @@ class MarkdownOperator:
 
     def _relative_write_dir(self) -> Path:
         return PathGuard.relative(
-            target=self.write_dir, root=config().paths.base_dir, strict=False
+            target=self.write_dir, root=().paths.base_dir, strict=False
         )
 
     @property
     def colorful(self) -> str:
-        c: ColorBox = ColorBox.with_mode("bold")
+        c: Colors = Colors.with_mode("bold")
         front: str = c.magenta(type(self).__name__)
         # LATER: dispatch by status (inside Status)
         status = c.cyan(self.status)

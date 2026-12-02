@@ -1,6 +1,6 @@
 import time
 import uuid
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -9,20 +9,20 @@ from typing import Self
 from filelock import FileLock
 from loguru import logger
 from pydantic import BaseModel, Field, PrivateAttr, ValidationError
-from sstcore.data import SstFile
-from sstcore.utils.color import ColorBox
+from sstcore.brick.color.box import Colors
+from sstcore.data.files import SstFile
 
-from ...config import config
-from ...exceptions import (
+from ...error import (
     ArborealError,
     ArborealFileMissingError,
     ArborealRegistryDuplicateError,
     ArborealRegistryMissingError,
+    ArborealTrackingError,
     DataRuntimeError,
 )
-from ...exceptions.arbo import ArborealTrackerError
+from ...system.config import config
 
-c = ColorBox()
+c = Colors()
 
 
 class ArboView:  # LATER: check similar for SstFile
@@ -305,7 +305,6 @@ class Arboreal[ArboT: Arboreal](ArboView, BaseModel):
             path=path,
             unique_id="",
             arbo_t=cls.__name__,
-            local_path=path,
         )
         instance: Self = cls(tracker=tracker, **kwargs)
 
@@ -356,7 +355,7 @@ class Arboreal[ArboT: Arboreal](ArboView, BaseModel):
 
     @classmethod
     @contextmanager
-    def edit_mode(cls, file: Path, save_on_error=False) -> Iterator[Self]:
+    def edit_mode(cls, file: Path, save_on_error=False) -> Generator[Self]:
         """Provide the loaded object locked in filesystem while editing"""
 
         # PARAM: -> defaults
@@ -415,7 +414,7 @@ class Arboreal[ArboT: Arboreal](ArboView, BaseModel):
 
         if tracker.unique_id != self.unique_id:
             logger.error(f"UUID!\n{tracker.unique_id=}\n{self.unique_id=}")
-            raise ArborealTrackerError(arbo_to_track=self.__class__.__name__)
+            raise ArborealTrackingError(arbo_to_track=self.__class__.__name__)
 
         if tracker.path != path:
             logger.warning(f"updating {tracker.path=} to {path=}")

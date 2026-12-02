@@ -4,17 +4,14 @@ from pathlib import Path
 from loguru import logger
 from sstcore import PathGuard, System, printer
 
-from sachmis.config import SachmisConfig
-
-from ...exceptions import ArborealDataError, SachmisLaunchError
+from ...error import ArborealDataError, SachmisLaunchError
+from ...system.config import SachmisConfig
 from ..arboreal import ArborealTracker, Biome
 
 # REFACTOR:  where to setup base? data handler? conductor?
 
 
-def _ensure_base_dir(
-    sst: System, base_name: str, root_dir: Path | None = None
-):
+def _ensure_base_dir(sst: System, base_name: str, root_dir: Path | None = None):
     base_dir: Path = (root_dir or Path.cwd()) / base_name
 
     if base_dir != (unique_base_dir := PathGuard.unique(base_dir)):

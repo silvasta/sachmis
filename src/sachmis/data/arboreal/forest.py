@@ -2,11 +2,11 @@ from pathlib import Path
 from typing import Self
 
 from loguru import logger
-from sstcore.data import FileRegistry, SstFileRegistry
+from sstcore.data.files import FileRegistry, SstFiles
 
 from ..files.role import RoleRegistry
 from ..files.upload import UploadRegistry
-from ..operators.oasis import CampManager
+from ..operator.oasis import CampManager
 from .base import Arboreal, ArborealTracker
 from .tree import Tree
 
@@ -16,7 +16,7 @@ class Forest(Arboreal[Tree]):
 
     roles: RoleRegistry
     files: UploadRegistry
-    images: SstFileRegistry
+    images: SstFiles
 
     @property
     def n_files(self) -> int:

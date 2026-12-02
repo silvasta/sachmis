@@ -14,10 +14,10 @@ from typing import Self
 from boltons.strutils import slugify
 from loguru import logger
 from pydantic import Field
-from sstcore.contract.cli import CliDTO, GroupDTO, MarkdownDTO, PanelDTO
-from sstcore.data import SstFile
+from sstcore.data.files import SstFile
+from sstcore.port.event.dto import CliDTO, MarkdownDTO, PanelDTO
 
-from ...exceptions import PromptError
+from ...error import PromptError
 from ..files import Role, UploadFile
 from .base import Conversation
 

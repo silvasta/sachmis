@@ -16,6 +16,7 @@ class DataEvent(EventName):
     REMOTE_DELETED = "data.remote.deleted"
     REMOTE_ORPHAN = "data.remote.orphan"
     REGISTRY_SYNC = "data.registry.sync"
+    ORCHESTRATE = "data.orchestrate.ready"
     # ARBOREAL_SYNC = "data.arboreal.sync"
     # CONVERSATION_NODE = "data.conversation.node"
 
@@ -26,9 +27,12 @@ class TaskEvent(EventName):
     API_FAILED = "task.api.failed"
     SPROUT = "task.sprout"  # phase in payload
     CAPSTONE = "task.capstone"
+    PROCESS = "task.response.process"
+    EXTRACT = "task.dag.extract"
 
 
 class LaunchEvent(EventName):
     CAMP_READY = "launch.camp.ready"
+    CAP_READY = "launch.capstone.ready"
     CAMP_MISSING = "launch.camp.missing"
     CONFIG_LOADED = "launch.config.loaded"

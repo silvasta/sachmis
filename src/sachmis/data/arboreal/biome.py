@@ -4,12 +4,11 @@ from typing import Self
 
 from loguru import logger
 from pydantic import Field
+from sstcore.brick.time import day_count
 from sstcore.data.files import SstFile
-from sstcore.utils import day_count
 
-from sachmis.config import SachmisConfig
-
-from ...exceptions import ArborealTrackingError
+from ...error import ArborealTrackingError
+from ...system.config import SachmisConfig
 from .base import Arboreal, ArborealTracker
 from .forest import Forest
 
@@ -27,7 +26,7 @@ class Biome(Arboreal[Forest]):
     def attach_new_full_response(self, text: str, path: Path) -> None:
         """Attach with tracker and relative path inside full response dir"""
         path.write_text(text)
-        response: SstFile = SstFile(local_path=Path(path.name))
+        response: SstFile = SstFile(path=Path(path.name))
         self.responses.append(response)
 
     ### -- - -- -- - -- -- - -- -- - -- -- - -- -- - -- -- - -- ###
@@ -41,7 +40,7 @@ class Biome(Arboreal[Forest]):
 
         biome_file: Path = config.paths._biome_file(name)
 
-        if biome_file in config.paths.biome_files:
+        if biome_file in config.paths.biome_files():
             raise ArborealTrackingError(
                 biome_file, issue="Exists", arbo="Biome"
             )

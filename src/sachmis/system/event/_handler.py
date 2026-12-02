@@ -4,11 +4,15 @@ Setup the Custom Handlers for the SachmisBus
 -
 """
 
+__all__: list[str] = [
+    "SachmisHandler",
+    "HANDLERS",
+    "bus_registration",
+]
+
 from typing import TYPE_CHECKING
 
-from sstcore.port.event import Event, EventHandling
-from sstcore.port.system import BusLoader, BusRegistration
-from sstcore.system.boot import sst_bus_loader
+from sstcore.port.event import BusRegistration, Event, EventBus, EventHandling
 from sstcore.system.event import (
     CLI_HANDLER,
     LOG_HANDLER,
@@ -20,15 +24,15 @@ from sstcore.system.event import (
 from ...port.event.name import DataEvent
 
 
-def handling(event: Event) -> None:
+def _handling(event: Event) -> None:
     print(f"SACHMIS: {event=}")
 
 
 if TYPE_CHECKING:
-    _x: EventHandling = handling
+    _x: EventHandling = _handling
 
 SachmisHandler = EventHandler(
-    call=handling,
+    call=_handling,
     pattern="data.*.*",  # NEXT:
     name="Sachmis",
     fail_loud=True,
@@ -36,6 +40,7 @@ SachmisHandler = EventHandler(
 
 # Example
 LOG_HANDLER.pattern = DataEvent.REGISTRY_SYNC
+# TASK: proper EventNames and matching!
 CLI_HANDLER.pattern = "launch.*.*"
 
 HANDLERS: list[EventHandler] = [
@@ -47,13 +52,15 @@ HANDLERS: list[EventHandler] = [
 
 
 def bus_registration(bus: Bus) -> None:
+    # FIX:
+    bus.registry.add(HANDLERS)
+
+
+def _bus_registration(bus: EventBus) -> None:
+    # FIX:
     bus.registry.add(HANDLERS)
 
 
 if TYPE_CHECKING:
     _y: BusRegistration = bus_registration
-
-bus_loader: BusLoader = sst_bus_loader(
-    bus_registration,
-    use_default_registration=False,
-)
+    _z: BusRegistration = _bus_registration

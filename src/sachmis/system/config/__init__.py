@@ -25,7 +25,10 @@ __all__: list[str] = [
 type SachmisConfig = ConfigManager[Defaults, Names, Paths, Settings]
 
 
-def config_loader() -> ConfigLoader:
+# MOVE: to sachmis.system.__init__?
+def config_loader(
+    # LATER: params?
+) -> ConfigLoader:
     """Prepare loader function ready to setup SachmisConfig"""
 
     return sst_config_loader(

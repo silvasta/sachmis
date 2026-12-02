@@ -10,9 +10,8 @@ __all__: list[str] = [
 ]
 
 from pydantic import Field
-from sstcore.contract.cli import (
+from sstcore.port.event.dto import (
     CliDTO,
-    GroupDTO,
     MarkdownDTO,
     PanelDTO,
     TableDTO,
