@@ -1,5 +1,9 @@
-__all__: list[str] = [
-    "selector",
-]
+"""
+Prepare the Advanced Terminal Interface
 
-from . import selector
+.
+"""
+
+__all__: list[str] = [
+    # "",
+]

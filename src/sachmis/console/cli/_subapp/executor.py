@@ -1,15 +1,27 @@
+"""
+Prepare Executor for Biome Level Operations
+
+-
+"""
+
+__all__: list[str] = [
+    # "",
+]
+
 from enum import StrEnum, auto
 from pathlib import Path
 
 import typer
 from rich.prompt import Confirm
-from sstcore import System, printer
+from sstcore import printer
 from sstcore.brick.color.box import Colors
 from sstcore.console.select import selector
 
-from ...config import Paths, SachmisConfig
-from ...data.arboreal import ArborealTracker, Biome
-from ...exceptions import ArborealTrackingError
+from ....data.arboreal import ArborealTracker, Biome
+from ....error import ArborealTrackingError
+from ....system import SachmisSystem
+from ....system.config import Paths, SachmisConfig
+from .._scroll._zero import _path_exists_table
 
 c = Colors()
 
@@ -68,6 +80,11 @@ class BiomeOperator:
     # - or keep in cli, move operation to arbos itself?
     # - box like log and _config at beginning? maybe even in printer as layout
 
+    def __init__(self, system: SachmisSystem, /):
+        self._system: SachmisSystem = system
+        self._dir_status: DirStatus = DirStatus.from_config(self._paths)
+        self._dir_status.print(self._paths)
+
     @property
     def _config(self) -> SachmisConfig:
         return self._system.config
@@ -76,16 +93,11 @@ class BiomeOperator:
     def _paths(self) -> Paths:
         return self._config.paths
 
-    def __init__(self, sst: System):
-        self._system: System = sst
-        self._dir_status: DirStatus = DirStatus.from_config(self._paths)
-        self._dir_status.print(self._paths)
-
     def create(self, name: str | None) -> Biome:
         """Create new Biome with global data structure"""
         try:
             biome: Biome = Biome.named(self._config, name)
-            text = (f"Successfully Created {printer.green('New Biome')}!",)
+            text = f"Successfully Created {c.green('New Biome')}!"
             printer.success(text)
         except ArborealTrackingError as error:
             printer.danger("Biome with this Name already Exists!")
@@ -104,7 +116,7 @@ class BiomeOperator:
                 self._ask_for_new()
             case DirStatus.MULTI:
                 biome_file: Path = selector.single_linear(
-                    {path: path.name for path in self._paths.biome_files}
+                    {path: path.name for path in self._paths.biome_files()}
                 )
                 printer.success(f"Selected: {biome_file.name}")
                 with Biome.edit_mode(biome_file) as biome:
@@ -118,11 +130,11 @@ class BiomeOperator:
                 self._ask_for_new()
             case DirStatus.MULTI | DirStatus.ONE:
                 printer.lines(
-                    lines=list(self._paths.biome_files),
+                    lines=list(self._paths.biome_files()),
                     title="All Biome Files",
                 )
                 active_biome: Path = self._paths.biome_file()
-                printer.header(active_biome, title="Active Biome")
+                printer.header(f"{active_biome}", topic="Active Biome")
 
     def stat(self):
         """Show statistics of active Biome"""
@@ -133,13 +145,13 @@ class BiomeOperator:
 
     def _ask_for_new(self):
         printer.warn("Action required to resolve Biome _configuration:")
-        if Confirm.ask(c.magenta("Create a new Biome?")):
+        if Confirm.ask(c.purple("Create a new Biome?")):
             name: str = typer.prompt("Enter new Biome name", default=None)
             return self.create(name)
 
     def _ask_for_switch(self):
         printer.warn("Action required to resolve Biome _configuration:")
-        if Confirm.ask(c.magenta("Switch to an existing Biome?")):
+        if Confirm.ask(c.purple("Switch to an existing Biome?")):
             self.select()  # TEST: full self.select pipeline?
 
 
@@ -152,5 +164,5 @@ def forest_statistic(biome: Biome):
         # TODO: SimpleTree with nice statistics! - layout
         to_print.append(f"[bold black on white]{name}[/] - {forest.path}")
 
-    printer.lines_with_len(name="Forests", lines=to_print)
-    printer.path_exists_table([forest.path for forest in forests])
+    printer.lines.len(name="Forests", lines=to_print)
+    printer(_path_exists_table([forest.path for forest in forests]))

@@ -1,15 +1,22 @@
+"""
+Launch Forest Level Operations
+
+-
+"""
+
+__all__: list[str] = [
+    "app",
+]
+
+
 from sstcore import SafeTyper, System, printer
-from sstcore.utils.color import ColorBox
+from sstcore.brick.color.box import Colors
 from typer import Context
 
-from sachmis.config import SachmisConfig
+from sachmis.system.config import SachmisConfig
 
-from ...data.arboreal import ArborealTracker, Forest, Tree
-
-
-def main() -> None:
-    app()
-
+from ....data.arboreal import ArborealTracker, Forest, Tree
+from .._scroll._zero import _path_exists_table
 
 app = SafeTyper(
     name="forest",
@@ -36,7 +43,7 @@ def trees(
     for t in trees:
         if id and t.local_id != id:
             continue
-        tree: Tree = Tree.read_mode(t.local_path)
+        tree: Tree = Tree.read_mode(t.path)
         printer.title(tree.colorful)
         # LATER: sample SimpleTree for: printer.tree_graph()
         printer(tree)
@@ -47,14 +54,14 @@ def trees(
 def stat(ctx: Context):
     """Show statistics of active Forest"""
     config: SachmisConfig = ctx.obj["config"]
-    c: ColorBox = ColorBox.bold()
+    c = Colors()
 
     printer.title(f"Loading {config.paths.forest_file}", style="warning")
 
     forest: Forest = Forest.read_mode(config.paths.forest_file)
     trees: list[ArborealTracker] = forest.trees
 
-    printer.path_exists_table([tree.path for tree in trees])
+    printer(_path_exists_table([tree.path for tree in trees]))
 
     g3 = "spring_green3"
     g4 = "spring_green4"
@@ -69,4 +76,4 @@ def stat(ctx: Context):
 
 
 if __name__ == "__main__":
-    main()
+    app()

@@ -1,3 +1,15 @@
+"""
+Execute the Strategic Multi Task Pipeline
+
+- thunder at predefined location with specified multiple target purposes
+
+"""
+
+__all__: list[str] = [
+    "strike",
+]
+
+
 from sstcore import printer
 
 # REFACTOR: everything here below
@@ -8,7 +20,7 @@ from sstcore import printer
 # /45/󰌠 /rodyn.py
 
 
-def thunder():
+def strike():
     """Prepare Model Pipeline and Launch massiv Thunder"""
     printer("Executing strategic script!")
 

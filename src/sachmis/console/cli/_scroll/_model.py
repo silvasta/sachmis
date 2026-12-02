@@ -1,20 +1,34 @@
+"""
+Display the MODEL//OOOOR//AGENT???
+
+.
+
+"""
+
+__all__: list[str] = [
+    "conversation_transition_result",
+    "model_previous_id",
+    "model_table",
+]
+
+
 from itertools import cycle
 
 from rich.table import Table
 from sstcore import printer
-from sstcore.utils.color import ColorBox
+from sstcore.brick.color.box import Colors
 
-from ...config import models
-from ...core.model import Model
+from ....core.agent import Agent
+from ....port.model import Model
 
-c = ColorBox()
+c = Colors()
 
 
 def conversation_transition_result(  # MOVE: where?
     prompt: str, response: str, result: bool, from_prompt: bool
 ):
-    source = f"Prompt {c.cyan(prompt)}"
-    target = f"Response {c.magenta(response)}"
+    source = f"Prompt {c.a(prompt)}"
+    target = f"Response {c.p(response)}"
 
     if not from_prompt:
         target, source = source, target
@@ -28,12 +42,12 @@ def conversation_transition_result(  # MOVE: where?
 
 
 def model_previous_id(
-    models: list[Model],
+    models: list[Agent],
     header: str = "Previous ID Table",
     show_header=True,
     title=None,
 ):
-    """load base paths from file, check existence, print result"""
+    """Load base paths from file, check existence, print result"""
 
     printer.title(header)
     table = Table(
@@ -43,26 +57,26 @@ def model_previous_id(
         border_style="cyan",
     )
     table.add_column("Status", justify="center")
-    table.add_column("Model")
+    table.add_column("Agent")
 
     for model in models:
         status: str = c.g("✅") if model.has_previous_id else c.r("")
-        table.add_row(status, model.model.cli)
+        table.add_row(status, model.model.__rich__())
 
     printer(table)
 
 
-def model_family_table(
-    selection: list[models.ModelFamily] | None = None,
-    header: str = "Table with all Active Models",
+def model_table(
+    selection: list[Model] | None = None,  # CHECK: Model/Agent/Dispatch?
+    header: str = "Table with all Active Agents",
     show_header=True,
     title=None,
 ):
-    """load base paths from file, check existence, print result"""
+    """Load base paths from file, check existence, print result"""
 
-    displayed_models: list[models.ModelFamily] = selection or models.family()
+    displayed_models: list[Model] = selection or []  # NEXT:or models.family()
 
-    printer.title(header)
+    printer.title(header)  # TODO: Table DTO
     table = Table(
         title=title,
         show_header=show_header,
@@ -76,6 +90,6 @@ def model_family_table(
     colors: list[str] = ["cyan", "magenta", "yellow", "green", "white"]
 
     for model, color in zip(displayed_models, cycle(colors), strict=False):
-        table.add_row(model.unique, str(model), model.api_name, style=color)
+        table.add_row(f"{model}", f"{model!r}", model.api_name, style=color)
 
     printer(table)

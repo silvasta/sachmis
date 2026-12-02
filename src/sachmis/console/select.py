@@ -1,24 +1,41 @@
+"""
+Launch TUI Picker
+
+.
+"""
+
+__all__: list[str] = [
+    "model_family",  # RENAME:
+    "model_from_scan",
+    "file_registry",
+    "role_path",
+]
+
+
 from pathlib import Path
 
 from loguru import logger
-from sstcore.data import FileRegistry
-from sstcore.exceptions import TuiSelectorError
-from sstcore.tui import ListSelectorApp, TreeSelectorApp
+from sstcore.console.select import ListSelectorApp, TreeSelectorApp
+from sstcore.data.files import SstFiles
+from sstcore.error import TuiSelectorError
 
-from ..config.models import ModelFamily
-from ..config.models import family as all_models
 from ..data.sprout_dto import SelectedSproutDTO, SproutSelectorDTO
-from ..utils.parse import parse_raw_models
+from ..port.model import Model
+from ..util import parse_raw_models
+
+
+def all_models():  # REMOVE:
+    return []
 
 
 def model_family(
-    models: list[ModelFamily] | None = None,
+    models: list[Model] | None = None,
     multi_select: bool = True,
-) -> list[ModelFamily]:
+) -> list[Model]:
     """Select from list of raw Models"""
-    models: list[ModelFamily] = models or all_models()
+    models: list[Model] = models or all_models()
 
-    items: dict[str, str] = {model.unique: model.api_name for model in models}
+    items: dict[str, str] = {f"{model}": model.api_name for model in models}
 
     tui = ListSelectorApp(items=items, multi_select=multi_select)
     selected_models: list[str] | None = tui.run()
@@ -58,11 +75,9 @@ def model_from_scan(
     raise TuiSelectorError("No valid models parsed from input...")
 
 
-# MOVE: sstcore
-def file_registry(
-    files: FileRegistry, root_name: str | None = None
-) -> list[Path]:
-    """Select from FileRegistry by displaying Tree representation"""
+def file_registry(files: SstFiles, root_name: str = "") -> list[Path]:
+    # MOVE: sstcore?
+    """Select from SstFiles by displaying Tree representation"""
 
     if selected_files := TreeSelectorApp(sst_tree=files.tree(root_name)).run():
         logger.success(f"Selected {len(selected_files)=}")
@@ -73,8 +88,7 @@ def file_registry(
     return []
 
 
-# MOVE: sstcore, split to path
-def role_path(roles: list[Path]) -> Path:
+def role_path(roles: list[Path]) -> Path:  # MOVE: sstcore, split to path
     """Select from Paths displayed by name and get 1 selected back"""
 
     items: dict[Path, str] = {role: role.name for role in roles}

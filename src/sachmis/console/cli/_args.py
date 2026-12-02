@@ -1,3 +1,31 @@
+"""
+Define the Arguments for the Typer CLI
+
+- predefine shortcuts
+- allow for modification
+
+"""
+
+__all__: list[str] = [
+    # General
+    "Name",
+    "Async",
+    "OutputFile",
+    # Sachmis Specific
+    "Fire",
+    "Xai",
+    "Google",
+    # Specific for Fire, Tree
+    "Models",
+    "Sprout",
+    "PickModel",
+    "PickFile",
+    "Images",
+    "PickImage",
+    "PickRole",
+]
+
+
 from pathlib import Path
 from typing import Annotated
 
