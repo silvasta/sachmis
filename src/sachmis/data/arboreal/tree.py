@@ -2,6 +2,7 @@ from loguru import logger
 from pydantic import Field
 
 from ...config import config
+from ...p import printer
 from ..dag import SproutDAG
 from .base import Arboreal
 

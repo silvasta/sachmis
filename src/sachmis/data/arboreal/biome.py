@@ -41,6 +41,7 @@ class Biome(Arboreal[Forest]):
         biome_file: Path = config.paths._biome_file(name)
 
         if biome_file in config.paths.biome_files():
+            # TODO:Raiser
             raise ArborealTrackingError(
                 biome_file, issue="Exists", arbo="Biome"
             )
@@ -74,16 +75,18 @@ class Biome(Arboreal[Forest]):
 
     @property
     def n_forest(self) -> int:
-        return self.registry.n_trackers
+        return len(self.registry)
 
     @property
     def forests(self) -> list[ArborealTracker]:
         """Serialized part of registry with UUID and ArborealTracker"""
-        return self.registry.all_trackers
+        return self.registry.vault
 
     @property
     def missing_forests(self) -> list[ArborealTracker]:
-        return self.registry.tracker_with_invalid_paths()
+        return self.registry.confirmed(
+            # TODO: forest_dir
+        )
 
     def attach_new_forest(self, forest_file: Path) -> ArborealTracker:
         local_id: int = self._next_instance_id()
@@ -112,10 +115,16 @@ class Biome(Arboreal[Forest]):
     ### -- Biome - Health checks, maybe -> ArborealDisk?
     ### -- - -- -- - -- -- - -- -- - -- -- - -- -- - -- -- - -- ###
 
-    def health_check(self):  # MOVE: base class
+    def health_check(self):  # MOVE: base class?
         tests: list[Callable] = [
-            self.registry.check_tracker_paths_exist,
-            self.registry.check_tracker_paths_unique,
+            lambda: bool(
+                len(
+                    self.registry.unconfirmed(
+                        # TODO: forest_dir
+                    )
+                )
+            ),
+            lambda: self.registry.has_duplicated_paths,
         ]  # LATER: better output
         if _no_issues := all(test_ok() for test_ok in tests):
             logger.info("Biome ok")

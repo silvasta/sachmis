@@ -9,6 +9,7 @@ from ..files.upload import UploadRegistry
 from ..operator.oasis import CampManager
 from .base import Arboreal, ArborealTracker
 from .tree import Tree
+from .x import ArborealRegistryMissingError, config
 
 
 class Forest(Arboreal[Tree]):
@@ -48,15 +49,6 @@ class Forest(Arboreal[Tree]):
     ### -- Forest - Custom Functions
     ### -- - -- -- - -- -- - -- -- - -- -- - -- -- - -- -- - -- ###
 
-    # MOVE: all to camp
-    # MOVE: all to camp
-    # MOVE: all to camp
-    # MOVE: all to camp
-    # MOVE: all to camp
-    # MOVE: all to camp
-    # MOVE: all to camp
-    # MOVE: all to camp
-    # MOVE: all to camp
     # MOVE: all to camp
     # MOVE: all to camp
     @classmethod
@@ -104,6 +96,7 @@ class Forest(Arboreal[Tree]):
     def provide_tree(self, tree_id: int) -> ArborealTracker:
         if tree := self.find_tree_by_local_id(tree_id):
             return tree
+        # TODO: Raiser
         raise ArborealRegistryMissingError("Forest", "Tree", f"{tree_id=}")
 
     def find_tree_by_local_id(self, id: int) -> ArborealTracker | None:
