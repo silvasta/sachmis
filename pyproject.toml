@@ -47,7 +47,7 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 
 [tool.ty.src]
-include = ["src"]
+include = ["src", "examples"]
 exclude = [
   # Match rules: ignore ____* in outer branch, ignore ___* in core branch
   "**/____*",

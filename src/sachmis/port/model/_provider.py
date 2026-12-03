@@ -25,6 +25,7 @@ class Provider(Enum, metaclass=SstEnumMeta):
 
     @property
     def unique(self) -> str:
+        # CHECK: def unique(self) -> Literal["x", "g", "d"]:
         """Single identification Char"""
         match self:
             case self.XAI:
@@ -46,18 +47,18 @@ class Provider(Enum, metaclass=SstEnumMeta):
         raise EnumError(self, "Failed Dispatch")
 
     def __repr__(self) -> str:
-        return f"{type(self).__name__}[{self.unique}::{self}]"
+        return f"{type(self).__name__}::{self}[-{self.unique}]"
 
     @property
     def color(self) -> Painter:
         match self:
             case self.XAI:
-                return c.yellow
+                return c.teal
             case self.GOOGLE:
                 return c.green
-        return c.purple
+        return c.yellow
 
     def __rich__(self) -> str:
         """Colorize the words for a perfect Panel Title"""
         _c = self.color
-        return f"{_c(type(self).__name__)}[{c(self.unique, 2)}::{_c(self)}]"
+        return f"{_c(type(self).__name__)}::{_c(self)}[{c(self.unique, 2)}]"

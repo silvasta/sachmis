@@ -11,8 +11,8 @@ from sstcore.system.boot import SystemMixin
 from sachmis.port.event.name import DataEvent, TaskEvent
 from sachmis.system import SachmisSystem
 
-from ..error import ArborealError, DataRuntimeError, SachmisDataError
-from ..port.event import ResponseDTO, TreeExtractionDTO
+from ..error import ArborealError, DataRaiser, SachmisDataError
+from ..port.event.dto import ResponseDTO, TreeExtractionDTO
 from .arboreal import ArborealTracker, Biome, Tree
 from .conversation import Response
 from .files import Role, UploadFile
@@ -72,19 +72,19 @@ class DataManager(SystemMixin):
         self,
     ) -> MarkdownOperator:  # LATER: prepare for multiple Setups
         if self._md_operator is None:
-            raise DataRuntimeError("SproutOperator not loaded!")
+            raise DataRaiser.runtime("SproutOperator not loaded!")
         return self._md_operator
 
     @property
     def camp(self) -> CampManager:
         if self._camp is None:
-            raise DataRuntimeError("Camp not loaded!")
+            raise DataRaiser.runtime("Camp not loaded!")
         return self._camp
 
     @property
     def uploader(self) -> Uploader:
         if self._uploader is None:
-            self._uploader = Uploader()
+            self._uploader = Uploader(self.system)
         return self._uploader
 
     def attach_handler(self, tracker: ArborealTracker[Tree]):

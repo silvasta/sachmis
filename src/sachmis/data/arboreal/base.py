@@ -22,7 +22,6 @@ from uuid import UUID
 from filelock import FileLock
 from loguru import logger
 from pydantic import BaseModel, Field, PrivateAttr, ValidationError
-from sstcore.brick.field import StrategyField
 from sstcore.data.files import BaseModelFiles, SstFile
 
 from ...error import ArboRaiser, ArborealError, DataRaiser
@@ -73,7 +72,7 @@ class ArborealRegistry[ArboT: Arboreal](
 ):
     """Registry for data of Arboreals"""
 
-    @StrategyField(bind_to_self=True)
+    # @StrategyField(bind_to_self=True)
     def _item_id(self, item: ArboT, /) -> UUID:
         return item.unique_id
 
@@ -118,7 +117,7 @@ class ArborealRegistry[ArboT: Arboreal](
         return tracker
 
 
-@iret.arbo  # TASK: specify per Arbo
+@iret.arbo  # TASK: specify per Arbo?
 class Arboreal[ArboT: Arboreal](BaseModel):
     """Common attributes of all distributed data objects"""
 

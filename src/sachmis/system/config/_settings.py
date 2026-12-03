@@ -17,8 +17,6 @@ from ._names import Names
 
 
 class Settings(SstSettings):
-    # CHECK:
-    # names: Names = Field(default_factory=Names)
-    # defaults: Defaults = Field(default_factory=Defaults)
-    names = Field(default_factory=Names)
-    defaults = Field(default_factory=Defaults)
+    # CHECK: without type hints Pydantic raises...
+    names: Names = Field(default_factory=Names)
+    defaults: Defaults = Field(default_factory=Defaults)

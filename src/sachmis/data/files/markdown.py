@@ -21,8 +21,9 @@ from sstcore.data.files import SstFile, SstFiles
 from sstcore.util.tree import PathTreeNode, build_path_tree
 
 from ...error import SachmisLaunchError
-from ...port.model import uniques as model_uniques
 
+# from ...port.model import uniques as model_uniques
+model_uniques = Any
 IGNORE_DIRS: set[str] = {".camp"}
 
 ALLOWED_EXTS: set[str] = {".md"}

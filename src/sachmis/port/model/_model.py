@@ -24,7 +24,7 @@ from sstcore.port.solid import EnumField, SstEnumMeta
 from ._data import CostCalculating, Eval, EvaluatedCost, ModelData
 from ._provider import Provider
 
-c = Colors()
+_c = Colors()
 
 
 class Model(Enum, metaclass=SstEnumMeta):
@@ -47,16 +47,25 @@ class Model(Enum, metaclass=SstEnumMeta):
     def context_window(self) -> int:
         return self.data.context_window
 
-    def __str__(self) -> str:
+    @property
+    def unique(self) -> str:
         """Unique bidirectional identifier for single model"""
         # LATER: confirm self.name.lower()==self.value
         return f"{self.provider.unique}-{self.name.lower()}"
 
-    def __repr__(self) -> str:
-        return f"{type(self).__name__}[{self}::{self.name}]"
+    @property
+    def clinput(self) -> str:
+        return f"-{self.provider.unique} {self.value}"
 
-    def __rich__(self) -> str:  # LATER: improve
-        return f"{type(self).__name__}.{c.purple(self.name)}"
+    def __str__(self) -> str:
+        return f"{type(self).__name__}::{self.name}"
+
+    def __repr__(self) -> str:
+        return f"{self}[{self.clinput}]"
+
+    def __rich__(self) -> str:
+        _cp = self.provider.color
+        return f"{_cp(self)}[{_c.a(self.clinput)}]"
 
 
 class Grok(Model):

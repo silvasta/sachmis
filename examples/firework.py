@@ -1,27 +1,27 @@
+# EXTRACT: what might be useful, delete the rest
+
 import random
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import fire
 from sstcore import printer
-from sstcore.exceptions import SstError
-from sstcore.utils.exceptor import (
+from sstcore.console.cli._exceptor import (
     ErrorList,
     Exceptor,
     ExceptorTask,
     ExceptorTaskHandler,
 )
+from sstcore.error import SstCoreError
 
-from sachmis.exceptions import (
+from sachmis.error import (
     ApiCallError,
     ArborealDataError,
     ArborealError,
     ArborealTrackingError,
     CapstoneError,
     ConversationError,
-    DataInputOutputError,
     DataOperationError,
-    DataRuntimeError,
     DummiError,
     GeminiError,
     GrokError,
@@ -49,12 +49,12 @@ class Exceptionator:
         Exceptor(exception_tasks)
 
     def app(self):
-        from sachmis.cli import app
+        from sachmis.console.cli import app
 
         Exceptor(exception_tasks, app)
 
     def slow(self):
-        from sachmis.cli import app
+        from sachmis.console.cli import app
 
         exceptor = Exceptor(exception_tasks.all_exceptions, app, direct=False)
         printer(exceptor)
@@ -80,69 +80,82 @@ class Exceptionator:
 
         for task in tasks:
             printer.line()
-            printer.box_bottom("the new bottom")
+            printer.box.down("the new bottom")
             printer(task)
             printer.box("the new box, now it starts")
             printer(task.load())
-            printer.box_top("the new box with line at top")
+            printer.box.up("the new box with line at top")
 
 
-root: list[Exception] = [
-    SstError,
+root: list[type[Exception]] = [
+    SstCoreError,
 ]
-project_root: list[SstError] = [
+project_root: list[type[SstCoreError]] = [
     SachmisError,
 ]
 # - Data
-data_root: list[SachmisError] = [
+data_root: list[type[SachmisDataError]] = [
     SachmisDataError,
 ]
-data_operation: list[SachmisDataError] = [
+data_operation: list[type[SachmisDataError]] = [
     DataOperationError,
-    #
-    DataRuntimeError,
-    DataInputOutputError,
 ]
-data_conversation: list[SachmisDataError] = [
+data_conversation: list[type[SachmisDataError]] = [
     ConversationError,
     #
     PromptError,
     ResponseError,
     TreeGraphError,
 ]
-data_arboreal: list[SachmisDataError] = [
+data_arboreal: list[type[SachmisDataError]] = [
     ArborealError,
     #
     ArborealDataError,
     ArborealTrackingError,
 ]
 # - Task
-task_exceptions: list[SachmisError] = [
+task_root: list[type[SachmisTaskError]] = [
     SachmisTaskError,
 ]
-task_exceptions: list[SachmisTaskError] = [
+task_api: list[type[SachmisTaskError]] = [
     CapstoneError,
     SproutError,
     ApiCallError,
 ]
-model_exceptions: list[ApiCallError] = [
+model_api: list[type[ApiCallError]] = [
     GeminiError,
     GrokError,
     DummiError,
 ]
 # - Launch
-launch_root: list[SachmisError] = [
+launch_root: list[type[SachmisLaunchError]] = [
     SachmisLaunchError,
 ]
-launch_exception: list[SachmisLaunchError] = [
+launch_exception: list[type[SachmisLaunchError]] = [
     NotInCampError,
 ]
 
-all_data: list[SachmisDataError] = [launch_root, launch_exception]
-all_task: list[SachmisTaskError] = [launch_root, launch_exception]
-all_lauch: list[SachmisLaunchError] = [launch_root, launch_exception]
+all_data: list[type[SachmisDataError]] = [
+    *data_root,
+    *data_operation,
+    *data_conversation,
+    *data_arboreal,
+]
+all_task: list[type[SachmisTaskError]] = [
+    *task_root,
+    *task_api,
+    *model_api,
+]
+all_lauch: list[type[SachmisLaunchError]] = [
+    *launch_root,
+    *launch_exception,
+]
 
-all_exceptions: list[SachmisLaunchError] = [all_data, all_task, all_lauch]
+all_exceptions: list[type[SachmisError]] = [
+    *all_data,
+    *all_task,
+    *all_lauch,
+]
 
 
 ### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
@@ -174,14 +187,14 @@ class SachmisExceptionHandler(ExceptorTaskHandler):
 
     @property
     def ancestor(self):
-        return SstError
+        return SstCoreError
 
     @property
     def sachmis_exceptions(self) -> ErrorList:
         return [
             task.error
             for task in self.registry
-            if isinstance(task.error, type[SachmisError])
+            if issubclass(task.error, SachmisError)
         ]
 
     def random_exceptions(self, subset_size: int = 5) -> ErrorList:
@@ -208,7 +221,7 @@ class SachmisExceptionHandler(ExceptorTaskHandler):
     # def all_exceptions(self) -> ErrorList:...
 
 
-exception_tasks = ExceptorTaskHandler(all_exceptions)
+exception_tasks = ExceptorTaskHandler(arbo_loaded)
 
 
 if __name__ == "__main__":
